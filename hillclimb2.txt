@@ -1,0 +1,2884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dirt Bike Adventure</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #87CEEB; /* Sky Blue */
+            overflow: hidden;
+            touch-action: none; /* Prevents pull-to-refresh and zooming */
+            font-family: Arial, sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* --- NEW STORE UI STYLES --- */
+        #uiLayer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;
+        }
+        .hud-btn {
+            pointer-events: auto; position: absolute; top: 20px; right: 20px;
+            background: #f1c40f; border: 4px solid #000; border-radius: 8px;
+            padding: 10px 20px; font-size: 24px; font-weight: bold; cursor: pointer;
+            box-shadow: 0 6px 0 #000; color: #fff; text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, -2px 2px 0 #000;
+        }
+        .hud-btn:active { top: 26px; box-shadow: 0 0px 0 #000; }
+        
+        #storeOverlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); pointer-events: auto; display: none;
+            justify-content: center; align-items: center; z-index: 100;
+        }
+        .store-modal {
+            background: #556; border: 6px solid #223; border-radius: 12px;
+            width: 95%; max-width: 800px; max-height: 90%; display: flex; flex-direction: column;
+        }
+        .store-header {
+            background: #334; color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 4px solid #223; border-radius: 6px 6px 0 0;
+        }
+        .store-header h2 { margin: 0; text-shadow: 2px 2px 0 #000; font-size: 28px; }
+        .store-coins { color: #FFD700; font-size: 28px; font-weight: bold; text-shadow: 2px 2px 0 #000; }
+        .close-btn { background: #e74c3c; border: 4px solid #000; color: white; font-weight: bold; font-size: 20px; padding: 5px 15px; cursor: pointer; border-radius: 8px; box-shadow: 0 4px 0 #000; }
+        .close-btn:active { transform: translateY(4px); box-shadow: 0 0px 0 #000; }
+        
+        .store-tabs { display: flex; background: #445; border-bottom: 4px solid #223; }
+        .tab-btn { flex: 1; padding: 15px; background: #667; border: none; border-right: 4px solid #223; color: white; font-weight: bold; font-size: 18px; cursor: pointer; text-shadow: 2px 2px 0 #000; }
+        .tab-btn:last-child { border-right: none; }
+        .tab-btn.active { background: #889; }
+        
+        .store-content { padding: 20px; background: #6b777a; flex-grow: 1; overflow-y: auto; border-radius: 0 0 6px 6px; }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+        
+        /* --- UPGRADES TAB UI --- */
+        .wooden-bar {
+            background: #a0522d; border-top: 4px solid #6b3e1b; border-bottom: 4px solid #4a2810;
+            padding: 30px 10px; margin-top: 30px; position: relative;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.4), 0 10px 15px rgba(0,0,0,0.3);
+        }
+        .card-row { display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; position: relative; z-index: 2; margin-top: -15px; }
+        
+        .upgrade-card { 
+            background: #e67e22; border: 4px solid #fff; padding: 5px; text-align: center; 
+            box-shadow: 4px 4px 0 rgba(0,0,0,0.5); width: 130px; display: flex; flex-direction: column; 
+        }
+        .upgrade-card-title { 
+            color: white; font-weight: 900; margin-bottom: 5px; font-size: 20px; 
+            text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000; 
+        }
+        .upgrade-icon { font-size: 60px; margin: 5px auto; }
+        .upgrade-lvl { color: #000; font-weight: 900; font-size: 16px; margin-bottom: 5px; }
+        .upgrade-btn { 
+            background: #4CAF50; border: 4px solid #222; color: #ff4500; font-weight: 900; font-size: 18px;
+            padding: 8px 2px; width: calc(100% + 10px); margin-left: -5px; margin-bottom: -5px; margin-top: auto;
+            text-shadow: 1px 1px 0 #000; box-shadow: inset 0 -4px 0 rgba(0,0,0,0.3); cursor: pointer;
+        }
+        .upgrade-btn.free-btn { background: #FFD700; color: #fff; text-shadow: 2px 2px 0 #000; box-shadow: inset 0 -4px 0 #b8860b; }
+        .upgrade-btn:active { box-shadow: inset 0 0 0 rgba(0,0,0,0); padding-top: 12px; padding-bottom: 4px; }
+
+        /* --- PARTS TAB UI --- */
+        .parts-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px;
+            padding: 10px; background: #34495e; border-radius: 8px; border: 4px solid #2c3e50;
+        }
+        .part-card {
+            background: #95a5a6; border: 4px solid #bdc3c7; border-radius: 12px;
+            display: flex; flex-direction: column; align-items: center; position: relative;
+            padding: 8px; cursor: pointer; box-shadow: inset 0 0 20px rgba(0,0,0,0.2);
+        }
+        .part-icon { font-size: 50px; margin: 10px 0; background: #7f8c8d; border: 4px solid #95a5a6; border-radius: 50%; width: 74px; height: 74px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 rgba(0,0,0,0.2); overflow: hidden; }
+        .part-lvl {
+            position: absolute; top: -5px; left: -5px; background: #ecf0f1; color: #000; border: 3px solid #2c3e50;
+            border-radius: 8px; padding: 2px 6px; font-size: 12px; font-weight: 900; box-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+        }
+        .part-btn {
+            background: #2ecc71; border: 3px solid #2c3e50; border-radius: 6px; color: white;
+            font-weight: bold; font-size: 14px; padding: 6px; width: 100%; text-shadow: 1px 1px 0 #000;
+            box-shadow: 0 3px 0 #27ae60; cursor: pointer;
+        }
+        .part-btn:active { transform: translateY(3px); box-shadow: 0 0px 0 #27ae60; }
+
+        .color-row { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin-top: 20px; }
+        .color-btn { width: 80px; height: 80px; border: 6px solid #fff; border-radius: 50%; cursor: pointer; box-shadow: 4px 4px 0 rgba(0,0,0,0.5); transition: transform 0.1s; }
+        .color-btn:active { transform: scale(0.9); }
+
+        /* SVG Icon styling */
+        .inline-svg { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: middle; margin-right: 5px; }
+        .card-svg { width: 85%; height: 85%; filter: drop-shadow(1px 2px 1px rgba(0,0,0,0.4)); }
+        
+        /* Nitro Action Button */
+        #nitroBtn {
+            position: absolute; bottom: 30px; left: 30px; width: 100px; height: 100px;
+            border-radius: 50%; background: transparent; border: none;
+            display: none; align-items: center; justify-content: center;
+            color: white; font-weight: 900; font-size: 18px; cursor: pointer;
+            text-shadow: 2px 2px 0 #000; z-index: 50; touch-action: manipulation;
+            pointer-events: auto; /* FIX: Allows button to be clicked through the UI layer */
+            padding: 0; user-select: none;
+        }
+        #nitroBtn:active { transform: scale(0.955); }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- UI LAYER: MENU & STORE -->
+    <div id="uiLayer">
+        <button class="hud-btn" onclick="toggleStore()">
+            <svg class="inline-svg" viewBox="0 0 100 100"><path d="M20 20 L80 20 L70 60 L30 60 Z" fill="none" stroke="#fff" stroke-width="8"/><circle cx="35" cy="75" r="8" fill="#fff"/><circle cx="65" cy="75" r="8" fill="#fff"/><line x1="5" y1="5" x2="20" y2="20" stroke="#fff" stroke-width="8"/></svg> STORE
+        </button>
+        
+        <button id="nitroBtn" onpointerdown="activateNitro()">
+            <svg id="nitroSvgRing" width="100%" height="100%" style="position:absolute; top:0; left:0; pointer-events:none; z-index: 0;">
+                <!-- Grey background ring -->
+                <circle cx="50" cy="50" r="46" fill="#34495e" stroke="#7f8c8d" stroke-width="8" />
+                <!-- Yellow charge progress ring -->
+                <circle id="nitroRingProgress" cx="50" cy="50" r="46" fill="none" stroke="#f1c40f" stroke-width="8" stroke-dasharray="289" stroke-dashoffset="289" transform="rotate(-90 50 50)" style="transition: stroke-dashoffset 0.1s linear, stroke 0.3s;" />
+            </svg>
+            <div style="z-index: 1; display:flex; flex-direction:column; align-items:center;">
+                <!-- Detailed, small Nitro SVG that matches the stem canister -->
+                <svg class="inline-svg" viewBox="0 0 100 100" style="width: 35px; height: 35px; margin-bottom: 0px;">
+                    <rect x="35" y="22" width="30" height="56" rx="6" fill="#7cb342"/>
+                    <rect x="38" y="38" width="24" height="24" fill="#ffffff"/>
+                    <rect x="42" y="12" width="16" height="10" fill="#bdc3c7" rx="1"/>
+                </svg>
+                <span style="font-size: 16px; margin-top: 2px;">NITRO</span>
+            </div>
+        </button>
+        
+        <div id="storeOverlay">
+            <div class="store-modal">
+                <div class="store-header">
+                    <h2>GARAGE</h2>
+                    <div class="store-coins">🪙 <span id="storeCoinCount">0</span></div>
+                    <button class="close-btn" onclick="toggleStore()">✖</button>
+                </div>
+                <div class="store-tabs">
+                    <button class="tab-btn active" onclick="switchTab('upgrades')">🔧 UPGRADES</button>
+                    <button class="tab-btn" onclick="switchTab('parts')">⚙️ PARTS</button>
+                    <button class="tab-btn" onclick="switchTab('looks')">🎨 LOOKS</button>
+                </div>
+                <div class="store-content">
+                    <!-- Upgrades Tab -->
+                    <div id="tab-upgrades" class="tab-pane active">
+                        <div class="wooden-bar">
+                            <div class="card-row">
+                                <div class="upgrade-card" onclick="buyUpgrade('engine')">
+                                    <div class="upgrade-card-title">ENGINE</div>
+                                    <div class="upgrade-icon">
+                                        <svg class="card-svg" viewBox="0 0 100 100"><path d="M20 25 h60 v35 h-60 z" fill="#e67e22"/><path d="M25 60 h50 v25 h-50 z" fill="#4a5f45"/><path d="M10 35 h10 v15 h-10 z M80 35 h10 v15 h-10 z" fill="#7f8c8d"/><path d="M30 10 h40 v15 h-40 z" fill="#95a5a6"/></svg>
+                                    </div>
+                                    <div class="upgrade-lvl" id="lvl-engine">1/4</div>
+                                    <button class="upgrade-btn"><span id="cost-engine">100</span> <svg class="inline-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#FFD700" stroke="#DAA520" stroke-width="10"/></svg></button>
+                                </div>
+                                <div class="upgrade-card" onclick="buyUpgrade('grip')">
+                                    <div class="upgrade-card-title">GRIP</div>
+                                    <div class="upgrade-icon">
+                                        <svg class="card-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#34495e" stroke="#222" stroke-width="8" stroke-dasharray="15 8"/><circle cx="50" cy="50" r="25" fill="#7f8c8d"/><circle cx="50" cy="50" r="10" fill="#f39c12"/><path d="M50 25 L50 10 M50 75 L50 90 M25 50 L10 50 M75 50 L90 50" stroke="#bdc3c7" stroke-width="5"/></svg>
+                                    </div>
+                                    <div class="upgrade-lvl" id="lvl-grip">1/4</div>
+                                    <button class="upgrade-btn"><span id="cost-grip">100</span> <svg class="inline-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#FFD700" stroke="#DAA520" stroke-width="10"/></svg></button>
+                                </div>
+                                <div class="upgrade-card" onclick="buyUpgrade('turbo')">
+                                    <div class="upgrade-card-title">TURBO</div>
+                                    <div class="upgrade-icon">
+                                        <svg class="card-svg" viewBox="0 0 100 100"><circle cx="45" cy="55" r="35" fill="#2980b9" stroke="#34495e" stroke-width="6"/><circle cx="45" cy="55" r="15" fill="#bdc3c7"/><path d="M45 20 C75 20 90 40 80 80 L60 80 C65 55 55 40 45 40 Z" fill="#2980b9"/><circle cx="45" cy="55" r="5" fill="#e74c3c"/></svg>
+                                    </div>
+                                    <div class="upgrade-lvl" id="lvl-turbo">1/4</div>
+                                    <button class="upgrade-btn"><span id="cost-turbo">100</span> <svg class="inline-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#FFD700" stroke="#DAA520" stroke-width="10"/></svg></button>
+                                </div>
+                                <div class="upgrade-card" onclick="buyUpgrade('gearbox')">
+                                    <div class="upgrade-card-title">GEARBOX</div>
+                                    <div class="upgrade-icon">
+                                        <svg class="card-svg" viewBox="0 0 100 100" transform="rotate(45)"><rect x="10" y="40" width="80" height="20" fill="#27ae60" rx="5"/><rect x="25" y="25" width="15" height="50" fill="#e67e22" rx="4"/><rect x="55" y="20" width="15" height="60" fill="#e67e22" rx="4"/></svg>
+                                    </div>
+                                    <div class="upgrade-lvl" id="lvl-gearbox">1/4</div>
+                                    <button class="upgrade-btn"><span id="cost-gearbox">100</span> <svg class="inline-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#FFD700" stroke="#DAA520" stroke-width="10"/></svg></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Parts Tab -->
+                    <div id="tab-parts" class="tab-pane">
+                        <div class="parts-grid">
+                            <!-- New Functional Parts (Now showing the actual highly detailed high-tier in-game visuals) -->
+                            <div class="part-card" onclick="buyUpgrade('nitro')">
+                                <div class="part-lvl" id="lvl-nitro">Level 0</div>
+                                <div class="part-icon">
+                                    <svg class="card-svg" viewBox="0 0 100 100">
+                                        <!-- Diagonal Stem Line visual guide -->
+                                        <line x1="25" y1="85" x2="75" y2="15" stroke="#7f8c8d" stroke-width="6" stroke-linecap="round"/>
+                                        <line x1="20" y1="20" x2="40" y2="10" stroke="#7f8c8d" stroke-width="4" stroke-linecap="round"/>
+                                        <!-- Nitrous Canister angled parallel to stem -->
+                                        <g transform="translate(50, 48) rotate(-35)">
+                                            <!-- Cylinder Bottle -->
+                                            <rect x="-10" y="-20" width="20" height="38" rx="3" fill="#7cb342"/>
+                                            <circle cx="0" cy="18" r="10" fill="#7cb342"/>
+                                            <!-- Label -->
+                                            <rect x="-8" y="-8" width="16" height="16" fill="#ffffff" rx="1"/>
+                                            <!-- Label details -->
+                                            <rect x="-6" y="-5" width="12" height="3" fill="#e74c3c"/>
+                                            <rect x="-6" y="1" width="12" height="2" fill="#2980b9"/>
+                                            <!-- Valve top -->
+                                            <rect x="-5" y="-26" width="10" height="6" fill="#bdc3c7" rx="1"/>
+                                            <rect x="-8" y="-31" width="16" height="5" fill="#34495e" rx="1"/>
+                                            <!-- Clamp Bands -->
+                                            <rect x="-12" y="-13" width="24" height="3" fill="#2c3e50" rx="1"/>
+                                            <rect x="-12" y="8" width="24" height="3" fill="#2c3e50" rx="1"/>
+                                        </g>
+                                    </svg>
+                                </div>
+                                <button class="part-btn"><span id="cost-nitro">100</span> <svg class="inline-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#FFD700" stroke="#DAA520" stroke-width="10"/></svg></button>
+                            </div>
+                            
+                            <div class="part-card" onclick="buyUpgrade('afterburner')">
+                                <div class="part-lvl" id="lvl-afterburner">Level 0</div>
+                                <div class="part-icon">
+                                    <svg class="card-svg" viewBox="0 0 100 100">
+                                        <!-- Exhaust Pipe Base -->
+                                        <rect x="10" y="42" width="35" height="16" fill="#7f8c8d" rx="2"/>
+                                        <!-- Main Nozzle Casing -->
+                                        <rect x="42" y="32" width="22" height="36" fill="#444" rx="3"/>
+                                        <rect x="42" y="32" width="22" height="36" stroke="#222" stroke-width="2" fill="none" rx="3"/>
+                                        <!-- Red Trim Ring -->
+                                        <rect x="42" y="28" width="5" height="44" fill="#c0392b" rx="1"/>
+                                        <!-- Nozzle Cone -->
+                                        <path d="M 64 32 L 85 24 L 85 76 L 64 68 Z" fill="#bdc3c7" stroke="#2c3e50" stroke-width="2.5"/>
+                                        <!-- Glowing Interior -->
+                                        <polygon points="66,35 83,28 83,72 66,65" fill="url(#orangeGlow)"/>
+                                        <defs>
+                                            <linearGradient id="orangeGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+                                                <stop offset="0%" stop-color="#ff3300" />
+                                                <stop offset="100%" stop-color="#ffcc00" />
+                                            </linearGradient>
+                                        </defs>
+                                    </svg>
+                                </div>
+                                <button class="part-btn"><span id="cost-afterburner">100</span> <svg class="inline-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#FFD700" stroke="#DAA520" stroke-width="10"/></svg></button>
+                            </div>
+                            
+                            <div class="part-card" onclick="buyUpgrade('wings')">
+                                <div class="part-lvl" id="lvl-wings">Level 0</div>
+                                <div class="part-icon">
+                                    <svg class="card-svg" viewBox="0 0 100 100">
+                                        <!-- Frame Tube behind -->
+                                        <line x1="15" y1="65" x2="85" y2="65" stroke="#7f8c8d" stroke-width="5" stroke-linecap="round"/>
+                                        <!-- Swept Aero Wing -->
+                                        <path d="M 32 65 L 12 18 Q 32 8 52 18 L 82 65 L 55 65 Z" fill="#34495e" stroke="#1b2a47" stroke-width="3"/>
+                                        <path d="M 37 60 L 23 26 L 46 26 L 66 60 Z" fill="#546e7a"/>
+                                        <!-- Frame Mount Bracket -->
+                                        <rect x="40" y="58" width="28" height="14" rx="3" fill="#2c3e50"/>
+                                        <!-- Silver Mount Rivets -->
+                                        <circle cx="47" cy="65" r="3.5" fill="#bdc3c7"/>
+                                        <circle cx="47" cy="65" r="1.5" fill="#fff"/>
+                                        <circle cx="61" cy="65" r="3.5" fill="#bdc3c7"/>
+                                        <circle cx="61" cy="65" r="1.5" fill="#fff"/>
+                                    </svg>
+                                </div>
+                                <button class="part-btn"><span id="cost-wings">100</span> <svg class="inline-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#FFD700" stroke="#DAA520" stroke-width="10"/></svg></button>
+                            </div>
+                            
+                            <!-- Supercharger Part (Circular shape) -->
+                            <div class="part-card" onclick="buyUpgrade('supercharger')">
+                                <div class="part-lvl" id="lvl-supercharger">Level 0</div>
+                                <div class="part-icon">
+                                    <svg class="card-svg" viewBox="0 0 100 100">
+                                        <circle cx="45" cy="55" r="35" fill="#34495e" stroke="#2980b9" stroke-width="6"/>
+                                        <circle cx="45" cy="55" r="15" fill="#e74c3c"/>
+                                        <path d="M45 20 C75 20 90 40 80 80 L60 80 C65 55 55 40 45 40 Z" fill="#34495e"/>
+                                    </svg>
+                                </div>
+                                <button class="part-btn"><span id="cost-supercharger">100</span> <svg class="inline-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#FFD700" stroke="#DAA520" stroke-width="10"/></svg></button>
+                            </div>
+
+                            <!-- Overdrive Part (Z linkage shape) -->
+                            <div class="part-card" onclick="buyUpgrade('overdrive')">
+                                <div class="part-lvl" id="lvl-overdrive">Level 0</div>
+                                <div class="part-icon">
+                                    <svg class="card-svg" viewBox="0 0 100 100">
+                                        <path d="M20 50 Q50 50 50 30 L80 30 L80 50 Q50 50 50 70 L20 70 Z" fill="#95a5a6" stroke="#7f8c8d" stroke-width="6"/>
+                                        <rect x="15" y="45" width="10" height="30" fill="#34495e"/>
+                                    </svg>
+                                </div>
+                                <button class="part-btn"><span id="cost-overdrive">100</span> <svg class="inline-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#FFD700" stroke="#DAA520" stroke-width="10"/></svg></button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Looks Tab -->
+                    <div id="tab-looks" class="tab-pane">
+                        <h2 style="text-align: center; color: white; text-shadow: 2px 2px 0 #000; margin-top: 0;">CHOOSE BIKE COLOR</h2>
+                        <div class="color-row">
+                            <div class="color-btn" style="background: #e2441b;" onclick="setBikeColor('#e2441b')"></div>
+                            <div class="color-btn" style="background: #0088ff;" onclick="setBikeColor('#0088ff')"></div>
+                            <div class="color-btn" style="background: #4CAF50;" onclick="setBikeColor('#4CAF50')"></div>
+                            <div class="color-btn" style="background: #FFD700;" onclick="setBikeColor('#FFD700')"></div>
+                            <div class="color-btn" style="background: #9C27B0;" onclick="setBikeColor('#9C27B0')"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Import Firebase modules for secure dynamic multiplayer setup
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'hillclimb-app-v2';
+        const firebaseConfigStr = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
+
+        let db = null;
+        let auth = null;
+        let userId = null;
+        let userDocRef = null;
+        let sharedListRef = null;
+        let remotePlayers = {}; // Stores and tracks other real players in session
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
+
+        let totalRunsCount = 0;
+        let ghosts = [];
+
+        // Define AIGhost class for procedural and randomized racers
+        class AIGhost {
+            constructor(id) {
+                this.id = id;
+                this.name = this.generateName();
+                this.color = this.generateColor();
+                this.upgrades = {
+                    engine: Math.floor(Math.random() * 4) + 1,
+                    grip: Math.floor(Math.random() * 4) + 1,
+                    turbo: Math.floor(Math.random() * 4) + 1,
+                    gearbox: Math.floor(Math.random() * 4) + 1,
+                    nitro: Math.random() < 0.5 ? Math.floor(Math.random() * 4) + 1 : 0,
+                    afterburner: Math.random() < 0.5 ? Math.floor(Math.random() * 4) + 1 : 0,
+                    wings: Math.random() < 0.5 ? Math.floor(Math.random() * 4) + 1 : 0,
+                    supercharger: Math.random() < 0.5 ? Math.floor(Math.random() * 4) + 1 : 0,
+                    overdrive: Math.random() < 0.5 ? Math.floor(Math.random() * 4) + 1 : 0
+                };
+                this.crashed = false;
+                this.crashTimer = 0;
+                this.touchingGround = false;
+                this.airFrames = 0;
+                this.gearShiftTimer = 0;
+                this.nitroCharge = Math.random() * 100;
+                this.nitroActiveFrames = 0;
+                this.currentNitroPower = 0;
+                this.distance = 0;
+                this.baseSkill = 0.65 + Math.random() * 0.3; // Base difficulty range
+                this.activePose = 'none';
+
+                // Smooth Ghost Rider Skeletal Joints
+                this.rider = {
+                    hipX: -4, hipY: -13,
+                    shoulderX: 0, shoulderY: -27,
+                    headX: 0, headY: -37,
+                    handX: 10, handY: -22,
+                    hand2X: 10, hand2Y: -22,
+                    footX: -2, footY: 5,
+                    foot2X: -2, foot2Y: 5
+                };
+                
+                this.reset();
+            }
+            
+            generateName() {
+                const names = ["ShadowRider", "GhostRider", "TurboPhantom", "NitroSpecter", "WarpBike", "VerletDemon", "SpeedWraith", "HillCruiser", "DustDevil", "ApexPredator", "WheelieKing", "StuntDemon"];
+                return names[Math.floor(Math.random() * names.length)] + " # " + Math.floor(10 + Math.random() * 90);
+            }
+            
+            generateColor() {
+                const colors = ['#00ffcc', '#ff00ff', '#ffff00', '#00ff00', '#ff8800', '#39ff14', '#00ffff', '#e0b0ff'];
+                return colors[Math.floor(Math.random() * colors.length)];
+            }
+            
+            reset() {
+                this.crashed = false;
+                this.crashTimer = 0;
+                this.touchingGround = false;
+                this.airFrames = 0;
+                this.gearShiftTimer = 0;
+                this.nitroActiveFrames = 0;
+                this.distance = 0;
+                this.activePose = 'none';
+                
+                let startX = 0;
+                let startY = 100;
+                
+                this.pBack = createPoint(startX, startY, WHEEL_RADIUS, true);
+                this.pFront = createPoint(startX + 50, startY, WHEEL_RADIUS, true);
+                this.pHead = createPoint(startX + 25, startY - 37.5, 10, false);
+                
+                this.pBack.parentGhost = this;
+                this.pFront.parentGhost = this;
+                this.pHead.parentGhost = this;
+                
+                this.trail = [];
+                
+                this.rider = {
+                    hipX: -4, hipY: -13,
+                    shoulderX: 0, shoulderY: -27,
+                    headX: 0, headY: -37,
+                    handX: 10, handY: -22,
+                    hand2X: 10, hand2Y: -22,
+                    footX: -2, footY: 5,
+                    foot2X: -2, foot2Y: 5
+                };
+            }
+            
+            updateAIInputs() {
+                if (this.crashed) return { forward: false, backward: false, left: false, right: false };
+                
+                // Ghost performance grows over runs count!
+                let skillBonus = Math.min(0.45, totalRunsCount * 0.05);
+                let skill = this.baseSkill + skillBonus;
+                
+                let forward = false;
+                let left = false;
+                let right = false;
+                
+                if (this.touchingGround) {
+                    forward = Math.random() < 0.98 * skill; 
+                } else {
+                    let angle = Math.atan2(this.pFront.y - this.pBack.y, this.pFront.x - this.pBack.x);
+                    let target = 0.05; 
+                    if (angle > target + 0.1) {
+                        left = Math.random() < 0.85 * skill; 
+                    } else if (angle < target - 0.1) {
+                        right = Math.random() < 0.85 * skill; 
+                    }
+
+                    // Randomly execute air poses for fun visuals
+                    if (Math.random() < 0.03 && this.activePose === 'none') {
+                        const poses = ['superman', 'nohand', 'cancan'];
+                        this.activePose = poses[Math.floor(Math.random() * poses.length)];
+                    }
+                    // Releasing poses before hitting ground to avoid crashing
+                    if (this.activePose !== 'none' && Math.random() < 0.15) {
+                        this.activePose = 'none';
+                    }
+                }
+                
+                if (this.nitroCharge >= 100 && Math.random() < 0.012 * skill) {
+                    this.activateNitro();
+                }
+                
+                return { forward, left, right };
+            }
+            
+            activateNitro() {
+                if (this.upgrades.nitro > 0 && !this.crashed) {
+                    this.nitroActiveFrames = 25;
+                    this.currentNitroPower = this.upgrades.nitro * 0.8 + 1.8;
+                    this.nitroCharge = 0;
+                }
+            }
+
+            triggerCrash() {
+                this.crashed = true;
+                for(let i=0; i<15; i++) {
+                    particles.push({
+                        x: this.pHead.x, y: this.pHead.y,
+                        vx: (Math.random() - 0.5) * 15,
+                        vy: (Math.random() - 0.5) * 15,
+                        life: 1,
+                        decay: 0.03 + Math.random() * 0.03,
+                        color: Math.random() > 0.5 ? this.color : '#333'
+                    });
+                }
+                for(let p of [this.pBack, this.pFront, this.pHead]) {
+                    p.px -= (Math.random() - 0.5) * 20;
+                    p.py -= Math.random() * 20;
+                }
+            }
+        }
+
+        // Screen dimensions
+        let width, height;
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Game Constants & Variables
+        const GRAVITY = 0.25;
+        const FRICTION = 0.99;
+        const BASE_MOTOR_FORCE = 0.78; // Decreased to simulate a heavier bike
+        const FLIP_TORQUE = 0.11;      // Decreased to simulate heavier rotational mass
+        const WHEEL_RADIUS = 13.8;     // Increased by 15% (Was 12)
+        const MAX_SPEED = 20;
+
+        let points = [];
+        let pBack, pFront, pHead;
+        
+        // Environment
+        let terrainChunks = [];
+        let dynPoints = [];
+        let dynConstraints = [];
+        let dynSegments = [];
+        let windmills = []; // Active Smasher Windmills in game memory
+        
+        let particles = [];
+        let trail = [];
+        
+        const keys = {};
+        let touchingGround = false;
+        let crashed = false;
+        let crashTimer = 0;
+
+        // Custom upgrade timer states
+        let gearShiftTimer = 0;
+        
+        let camX = 0;
+        let camY = 0;
+        let lastTerrainX = 0;
+        let lastTerrainY = 0;
+        let terrainState = 0;
+        let terrainStateDist = 0;
+        let currentSlope = 0.5;
+        let targetSlope = 0.5;
+
+        let bikeLayer = 1; // Used for loop-de-loop crossovers
+        let boosters = [];
+        let boostCooldown = 0;
+        
+        let score = 0;
+        let distance = 0; // Added definition for distance to resolve ReferenceError
+        let totalCoins = 1000; // Start with 1000 so the player can test the store!
+        let sessionCoins = 0;
+        let coins = [];
+        let stuntMessages = [];
+        let airFrames = 0;
+        let wheelieFrames = 0;
+        let flipAngle = 0;
+        let lastAngle = 0;
+        let animatedDistance = 0; // Animating counter on the death screen!
+
+        // In-air trick detection trackers
+        let completedFlipsThisJump = 0;
+        let nextAirTimeMilestone = 60; // 60 frames = 1 second
+
+        // Weather, Day Cycle & Headlight states
+        let dayCycle = 0;
+        let stars = [];
+        for (let i = 0; i < 60; i++) {
+            stars.push({ x: Math.random(), y: Math.random() * 0.5, size: 0.5 + Math.random() * 1.5 });
+        }
+
+        // Stunt posing variables
+        let playerPose = 'none';
+        let lastPosedStunt = 'none';
+        let stuntPointsThisJump = 0;
+        let prevTouchingGround = false;
+
+        // Combo states
+        let justFlipped = false;
+        let flipComboTimer = 0;
+        let comboSignaled = false;
+
+        // Smooth Player Rider Skeletal Joints
+        let playerRider = {
+            hipX: -4, hipY: -13,
+            shoulderX: 0, shoulderY: -27,
+            headX: 0, headY: -37,
+            handX: 10, handY: -22,
+            hand2X: 10, hand2Y: -22,
+            footX: -2, footY: 5,
+            foot2X: -2, foot2Y: 5
+        };
+        
+        // Upgrades & Parts State - Max levels capped at 4
+        let upgrades = {
+            engine: { level: 1, max: 4, isPart: false },
+            grip: { level: 1, max: 4, isPart: false },
+            turbo: { level: 1, max: 4, isPart: false },
+            gearbox: { level: 1, max: 4, isPart: false },
+            nitro: { level: 0, max: 4, isPart: true },
+            afterburner: { level: 0, max: 4, isPart: true },
+            wings: { level: 0, max: 4, isPart: true },
+            supercharger: { level: 0, max: 4, isPart: true },
+            overdrive: { level: 0, max: 4, isPart: true }
+        };
+        let nitroActiveFrames = 0;
+        let nitroCharge = 0; // Starts at 0, goes to 100
+        let currentNitroPower = 0; // Tracks the power of the current burst
+
+        let isStoreOpen = false;
+        let bikePrimaryColor = '#e2441b'; // Default Red
+
+        // Helper function to linearly interpolate hex colors
+        function lerpColor(a, b, amount) {
+            let ah = parseInt(a.replace(/#/g, ''), 16),
+                ar = ah >> 16, ag = ah >> 8 & 0xff, ab = ah & 0xff,
+                bh = parseInt(b.replace(/#/g, ''), 16),
+                br = bh >> 16, bg = bh >> 8 & 0xff, bb = bh & 0xff,
+                rr = ar + amount * (br - ar),
+                rg = ag + amount * (bg - ag),
+                rb = ab + amount * (bb - ab);
+            return '#' + ((1 << 24) + (Math.round(rr) << 16) + (Math.round(rg) << 8) + Math.round(rb)).toString(16).slice(1);
+        }
+
+        // Generate Sky Colors based on current Cycle Frame
+        function getSkyGradient(cycle) {
+            let color1, color2;
+            if (cycle < 0.3 || cycle > 0.9) {
+                // Daytime
+                color1 = '#56CCF2';
+                color2 = '#87CEEB';
+            } else if (cycle >= 0.3 && cycle < 0.4) {
+                // Twilight transitions
+                let t = (cycle - 0.3) / 0.1;
+                color1 = lerpColor('#56CCF2', '#ff7e5f', t);
+                color2 = lerpColor('#87CEEB', '#2c3e50', t);
+            } else if (cycle >= 0.4 && cycle < 0.45) {
+                // Dusk
+                let t = (cycle - 0.4) / 0.05;
+                color1 = lerpColor('#ff7e5f', '#0d1b2a', t);
+                color2 = lerpColor('#2c3e50', '#050510', t);
+            } else if (cycle >= 0.45 && cycle < 0.75) {
+                // Nighttime
+                color1 = '#0d1b2a';
+                color2 = '#050510';
+            } else if (cycle >= 0.75 && cycle < 0.85) {
+                // Dawn transition
+                let t = (cycle - 0.75) / 0.1;
+                color1 = lerpColor('#0d1b2a', '#feb47b', t);
+                color2 = lerpColor('#050510', '#3a6073', t);
+            } else {
+                // Sunrise
+                let t = (cycle - 0.85) / 0.05;
+                color1 = lerpColor('#feb47b', '#56CCF2', t);
+                color2 = lerpColor('#3a6073', '#87CEEB', t);
+            }
+            return { c1: color1, c2: color2 };
+        }
+
+        // Store UI Logic
+        window.toggleStore = toggleStore;
+        window.buyUpgrade = buyUpgrade;
+        window.switchTab = switchTab;
+        window.setBikeColor = setBikeColor;
+
+        // --- Core Multiplayer Setup & Sync ---
+        let lastSyncTime = 0;
+        function syncPlayerPoseToCloud() {
+            if (!userDocRef || crashed) return;
+            const now = performance.now();
+            // Restrict updates to ~15 FPS to stay well within Firestore rate limits safely
+            if (now - lastSyncTime < 65) return;
+            lastSyncTime = now;
+
+            // Simple payload containing position vectors, visual styles, active stunts
+            setDoc(userDocRef, {
+                x: pFront.x,
+                y: pFront.y,
+                bx: pBack.x,
+                by: pBack.y,
+                hx: pHead.x,
+                hy: pHead.y,
+                angle: Math.atan2(pFront.y - pBack.y, pFront.x - pBack.x),
+                pose: playerPose,
+                color: bikePrimaryColor,
+                upgrades: {
+                    nitro: upgrades.nitro.level,
+                    afterburner: upgrades.afterburner.level,
+                    wings: upgrades.wings.level,
+                    supercharger: upgrades.supercharger.level,
+                    overdrive: upgrades.overdrive.level
+                },
+                lastActive: Date.now()
+            }, { merge: true }).catch(err => console.warn("Firestore sync throttled or failed.", err));
+        }
+
+        // Setup real-time listeners for nearby multiplayer ghost riders
+        function listenForRemoteRiders() {
+            if (!sharedListRef) return;
+            
+            onSnapshot(sharedListRef, (snapshot) => {
+                snapshot.forEach((doc) => {
+                    const id = doc.id;
+                    if (id === userId) return; // Skip listening to yourself
+
+                    const data = doc.data();
+                    // Basic heartbeat filter: ignore users inactive for more than 45 seconds
+                    if (!data || !data.lastActive || Date.now() - data.lastActive > 45000) {
+                        delete remotePlayers[id];
+                        return;
+                    }
+
+                    // Store or update remote player's coordinate interpolation targets
+                    if (!remotePlayers[id]) {
+                        remotePlayers[id] = {
+                            id: id,
+                            name: "Rider_" + id.slice(0, 4).toUpperCase(),
+                            x: data.x, y: data.y,
+                            bx: data.bx, by: data.by,
+                            hx: data.hx, hy: data.hy,
+                            angle: data.angle || 0,
+                            pose: data.pose || 'none',
+                            color: data.color || '#e2441b',
+                            upgrades: data.upgrades || {},
+                            // Linear smoothing state variables
+                            curX: data.x, curY: data.y,
+                            curBx: data.bx, curBy: data.by,
+                            curHx: data.hx, curHy: data.hy,
+                            curAngle: data.angle || 0,
+                            rider: {
+                                hipX: -4, hipY: -13,
+                                shoulderX: 0, shoulderY: -27,
+                                headX: 0, headY: -37,
+                                handX: 10, handY: -22,
+                                hand2X: 10, hand2Y: -22,
+                                footX: -2, footY: 5,
+                                foot2X: -2, foot2Y: 5
+                            }
+                        };
+                    } else {
+                        // Update interpolation targets
+                        let rp = remotePlayers[id];
+                        rp.x = data.x; rp.y = data.y;
+                        rp.bx = data.bx; rp.by = data.by;
+                        rp.hx = data.hx; rp.hy = data.hy;
+                        rp.angle = data.angle || 0;
+                        rp.pose = data.pose || 'none';
+                        rp.color = data.color || '#e2441b';
+                        rp.upgrades = data.upgrades || {};
+                    }
+                });
+            }, (error) => {
+                console.warn("Snapshot subscription paused or rate-limited.", error);
+            });
+        }
+
+        // Interpolate smooth vectors for remote network ghost riders
+        function updateRemotePlayers() {
+            const ease = 0.12; // Smoothing interpolation weight
+            for (let id in remotePlayers) {
+                let rp = remotePlayers[id];
+                
+                // Interpolate physically mapped bike points
+                rp.curX += (rp.x - rp.curX) * ease;
+                rp.curY += (rp.y - rp.curY) * ease;
+                rp.curBx += (rp.bx - rp.curBx) * ease;
+                rp.curBy += (rp.by - rp.curBy) * ease;
+                rp.curHx += (rp.hx - rp.curHx) * ease;
+                rp.curHy += (rp.hy - rp.curHy) * ease;
+                rp.curAngle += (rp.angle - rp.curAngle) * ease;
+
+                // Animate remote rider's skeletal joints smoothly based on trick status
+                let rpPose = rp.pose;
+                let tx = {
+                    hipX: -4, hipY: -13,
+                    shoulderX: 0, shoulderY: -27,
+                    headX: 0, headY: -37,
+                    handX: 10, handY: -22,
+                    hand2X: 10, hand2Y: -22,
+                    footX: -2, footY: 5,
+                    foot2X: -2, foot2Y: 5
+                };
+                if (rpPose === 'superman') {
+                    tx.hipX = -32; tx.hipY = -10;
+                    tx.shoulderX = -12; tx.shoulderY = -15;
+                    tx.headX = -17; tx.headY = -23;
+                    tx.handX = 10; tx.handY = -22;
+                    tx.hand2X = 10; tx.hand2Y = -22;
+                    tx.footX = -45; tx.footY = -8;
+                    tx.foot2X = -42; tx.foot2Y = -5;
+                } else if (rpPose === 'nohand') {
+                    tx.hipX = -2; tx.hipY = -14;
+                    tx.shoulderX = 0; tx.shoulderY = -28;
+                    tx.headX = 0; tx.headY = -38;
+                    tx.handX = -20; tx.handY = -34;
+                    tx.hand2X = 20; tx.hand2Y = -34;
+                    tx.footX = -2; tx.footY = 5;
+                    tx.foot2X = -2; foot2Y = 5;
+                } else if (rpPose === 'cancan') {
+                    tx.hipX = -3; tx.hipY = -13;
+                    tx.shoulderX = 1; tx.shoulderY = -27;
+                    tx.headX = 2; tx.headY = -37;
+                    tx.handX = 10; tx.handY = -22;
+                    tx.hand2X = 10; tx.hand2Y = -22;
+                    tx.footX = 22; tx.footY = -12;
+                    tx.foot2X = 24; tx.foot2Y = -8;
+                }
+
+                for (let key in rp.rider) {
+                    rp.rider[key] += (tx[key] - rp.rider[key]) * 0.15;
+                }
+            }
+        }
+
+        // Draw remote cloud players with 50% transparency and live nameplates
+        function drawRemotePlayers() {
+            for (let id in remotePlayers) {
+                let rp = remotePlayers[id];
+                ctx.save();
+                ctx.globalAlpha = 0.5; // Transparent ghost look
+
+                // Draw Back Wheel
+                ctx.save();
+                ctx.translate(rp.curBx, rp.curBy);
+                ctx.rotate(rp.curAngle * 2.2); // Simulating fast spin
+                drawWheelAsset();
+                ctx.restore();
+
+                // Draw Front Wheel
+                ctx.save();
+                ctx.translate(rp.curX, rp.curY);
+                ctx.rotate(rp.curAngle * 2.2);
+                drawWheelAsset();
+                ctx.restore();
+
+                // Draw Bike Chassis
+                ctx.save();
+                let gcx = (rp.curX + rp.curBx) / 2;
+                let gcy = (rp.curY + rp.curBy) / 2;
+                ctx.translate(gcx, gcy);
+                ctx.rotate(rp.curAngle);
+                ctx.scale(1.25, 1.25);
+
+                // Temporarily inject remote ghost's equipped parts into global renderer
+                let oldColor = bikePrimaryColor;
+                let oldUpgrades = { ...upgrades };
+                
+                bikePrimaryColor = rp.color;
+                upgrades.nitro.level = rp.upgrades.nitro || 0;
+                upgrades.afterburner.level = rp.upgrades.afterburner || 0;
+                upgrades.wings.level = rp.upgrades.wings || 0;
+                upgrades.supercharger.level = rp.upgrades.supercharger || 0;
+                upgrades.overdrive.level = rp.upgrades.overdrive || 0;
+                
+                drawDirtBikeBodyAsset(rp.rider, rp.pose);
+                
+                bikePrimaryColor = oldColor;
+                upgrades = oldUpgrades;
+                ctx.restore();
+
+                // Render Nameplate above the remote player's head
+                ctx.globalAlpha = 0.75;
+                ctx.fillStyle = '#fff';
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 3;
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.strokeText(rp.name, rp.curHx, rp.curHy - 25);
+                ctx.fillText(rp.name, rp.curHx, rp.curHy - 25);
+
+                ctx.restore();
+            }
+        }
+
+        // Standard Asset Helper for wheel render logic
+        function drawWheelAsset() {
+            ctx.fillStyle = '#222';
+            ctx.beginPath();
+            for (let i = 0; i < 20; i++) {
+                let a = (i / 20) * Math.PI * 2;
+                let r = WHEEL_RADIUS + (i % 2 === 0 ? 2 : 0);
+                ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#ff4444';
+            ctx.beginPath(); ctx.arc(0, 0, WHEEL_RADIUS * 0.6, 0, Math.PI * 2); ctx.fill();
+
+            ctx.strokeStyle = '#aaa'; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            for(let i=0; i<6; i++) {
+                let a = (i / 6) * Math.PI * 2;
+                ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a)*WHEEL_RADIUS*0.6, Math.sin(a)*WHEEL_RADIUS*0.6);
+            }
+            ctx.stroke();
+        }
+
+        // Shared detailed bike asset drawing logic
+        function drawDirtBikeBodyAsset(r, pose) {
+            // 1. ENGINE & MECHANICAL PARTS
+            ctx.fillStyle = '#999';
+            ctx.beginPath(); ctx.arc(-2, -4, 7, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#555';
+            ctx.fillRect(-7, -12, 12, 9);
+            
+            // Swingarm / Front fork tubes
+            ctx.strokeStyle = '#ccc'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(-4, -4); ctx.stroke();
+            
+            ctx.strokeStyle = '#ccc'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(10, -22); ctx.stroke();
+            
+            // Rear subframe support
+            ctx.strokeStyle = '#444'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(-2, -6); ctx.lineTo(-12, -8); ctx.lineTo(-24, -10); ctx.stroke();
+
+            // 2. MAIN BODY PLASTICS & CHASSIS FRAME
+            ctx.strokeStyle = bikePrimaryColor; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(16, -9); ctx.lineTo(11, -20); ctx.stroke();
+            
+            // Tank & Engine Plastics
+            ctx.fillStyle = bikePrimaryColor;
+            ctx.beginPath();
+            ctx.moveTo(10, -20); ctx.lineTo(-2, -18); ctx.lineTo(-6, -8); ctx.lineTo(6, -8);
+            ctx.fill();
+            
+            // Rear Plastics
+            ctx.beginPath(); ctx.moveTo(12, -16); ctx.lineTo(22, -14); ctx.lineTo(16, -11); ctx.lineTo(9, -14); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(-4, -16); ctx.lineTo(-22, -16); ctx.lineTo(-26, -13); ctx.lineTo(-14, -12); ctx.fill();
+            
+            // Seat Cushion
+            ctx.fillStyle = '#222';
+            ctx.beginPath(); ctx.moveTo(6, -20); ctx.lineTo(-16, -16); ctx.lineTo(-14, -13); ctx.lineTo(2, -16); ctx.fill();
+            
+            // Handlebars / Triple Clamps / Handlebar Stem
+            ctx.strokeStyle = '#aaa'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(10, -22); ctx.lineTo(6, -28); ctx.lineTo(12, -30); ctx.stroke();
+            ctx.fillStyle = bikePrimaryColor; ctx.beginPath(); ctx.arc(12, -30, 2.5, 0, Math.PI*2); ctx.fill();
+
+            // 3. NEW DETAILED PROCEDURAL VECTOR RIDER SKELETON
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // Arm 2 (Back Arm) drawn behind Torso
+            let elbow2X = (r.shoulderX + r.hand2X) / 2 - 4;
+            let elbow2Y = (r.shoulderY + r.hand2Y) / 2 + 2;
+            ctx.strokeStyle = '#333'; ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(r.shoulderX, r.shoulderY);
+            ctx.lineTo(elbow2X, elbow2Y);
+            ctx.lineTo(r.hand2X, r.hand2Y);
+            ctx.stroke();
+
+            // Leg 2 (Back Leg) drawn behind Torso
+            let knee2X = (r.hipX + r.foot2X) / 2 + 5;
+            let knee2Y = (r.hipY + r.foot2Y) / 2 + 1;
+            ctx.strokeStyle = '#444'; ctx.lineWidth = 4.5;
+            ctx.beginPath();
+            ctx.moveTo(r.hipX, r.hipY);
+            ctx.lineTo(knee2X, knee2Y);
+            ctx.lineTo(r.foot2X, r.foot2Y);
+            ctx.stroke();
+
+            // Torso (Jersey body core)
+            ctx.strokeStyle = bikePrimaryColor; ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(r.hipX, r.hipY);
+            ctx.lineTo(r.shoulderX, r.shoulderY);
+            ctx.stroke();
+
+            // Chest protector body armor panel overlay
+            ctx.strokeStyle = '#333'; ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(r.hipX + (r.shoulderX - r.hipX) * 0.4, r.hipY + (r.shoulderY - r.hipY) * 0.4);
+            ctx.lineTo(r.hipX + (r.shoulderX - r.hipX) * 0.9, r.hipY + (r.shoulderY - r.hipY) * 0.9);
+            ctx.stroke();
+
+            // Leg 1 (Front Leg)
+            let knee1X = (r.hipX + r.footX) / 2 + 4;
+            let knee1Y = (r.hipY + r.footY) / 2 + 2;
+            ctx.strokeStyle = bikePrimaryColor; ctx.lineWidth = 5; // thick pants
+            ctx.beginPath();
+            ctx.moveTo(r.hipX, r.hipY);
+            ctx.lineTo(knee1X, knee1Y);
+            ctx.stroke();
+            // Black lower boot
+            ctx.strokeStyle = '#151515'; ctx.lineWidth = 4.2;
+            ctx.beginPath();
+            ctx.moveTo(knee1X, knee1Y);
+            ctx.lineTo(r.footX, r.footY);
+            ctx.stroke();
+
+            // Arm 1 (Front Arm)
+            let elbow1X = (r.shoulderX + r.handX) / 2 - 3;
+            let elbow1Y = (r.shoulderY + r.handY) / 2 + 3;
+            ctx.strokeStyle = bikePrimaryColor; ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(r.shoulderX, r.shoulderY);
+            ctx.lineTo(elbow1X, elbow1Y);
+            ctx.stroke();
+            // Dark gloves
+            ctx.strokeStyle = '#151515'; ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(elbow1X, elbow1Y);
+            ctx.lineTo(r.handX, r.handY);
+            ctx.stroke();
+
+            // Head (Dirt Helmet)
+            ctx.fillStyle = bikePrimaryColor;
+            ctx.beginPath();
+            ctx.arc(r.headX, r.headY, 6.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // Motocross Helmet Visor (pointed triangle shape facing right +X)
+            ctx.fillStyle = bikePrimaryColor;
+            ctx.beginPath();
+            ctx.moveTo(r.headX + 2, r.headY - 5);
+            ctx.lineTo(r.headX + 9, r.headY - 4);
+            ctx.lineTo(r.headX + 4, r.headY - 1);
+            ctx.closePath();
+            ctx.fill();
+
+            // Aggressive Motocross chin guard shield
+            ctx.fillStyle = '#222';
+            ctx.beginPath();
+            ctx.moveTo(r.headX, r.headY + 3);
+            ctx.lineTo(r.headX + 7, r.headY + 3);
+            ctx.lineTo(r.headX + 4, r.headY);
+            ctx.closePath();
+            ctx.fill();
+
+            // Black/tinted goggles/visor strip
+            ctx.fillStyle = '#111';
+            ctx.beginPath();
+            ctx.moveTo(r.headX + 2, r.headY - 3);
+            ctx.lineTo(r.headX + 7, r.headY - 2);
+            ctx.lineTo(r.headX + 5, r.headY + 1);
+            ctx.lineTo(r.headX + 1, r.headY + 1);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+
+            // 4. UPGRADE PARTS (Drawn ON TOP of the bike body so they lay over the base parts!)
+
+            // AFTERBURNER: Like the old one, half as small, placed in the middle of the bike
+            if (upgrades.afterburner.level > 0) {
+                ctx.save();
+                ctx.translate(10, -8); // Positioned closer to center/middle of the chassis
+                ctx.scale(0.5, 0.5);
+                ctx.fillStyle = '#bdc3c7'; ctx.fillRect(-30, -11, 8, 6);
+                ctx.fillStyle = '#c0392b'; ctx.fillRect(-24, -11, 2, 6);
+                ctx.fillStyle = '#222'; ctx.fillRect(-32, -10, 4, 2); ctx.fillRect(-32, -7, 4, 2);
+                ctx.restore();
+            }
+
+            // NITRO: Small canister mounted on the handlebar stem further down the forks
+            if (upgrades.nitro.level > 0) {
+                ctx.save();
+                ctx.translate(12, -14); // Moved further down the front stem/fork sleeve
+                ctx.rotate(-0.55); // Match the fork angle
+                
+                // Small Nitrous Bottle (Green)
+                ctx.fillStyle = '#7cb342';
+                ctx.fillRect(-2.5, -6, 5, 12);
+                
+                // Shiny metallic rounded bottom
+                ctx.beginPath(); ctx.arc(0, 6, 2.5, 0, Math.PI); ctx.fill();
+                
+                // Silver valve / adapter assembly
+                ctx.fillStyle = '#bdc3c7';
+                ctx.fillRect(-1.5, -8, 3, 2);
+                ctx.fillStyle = '#333';
+                ctx.fillRect(-2, -9, 4, 1.5);
+                
+                // White label block
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(-2, -2, 4, 4);
+                
+                // Tiny clamp bands mounting it directly to the stem
+                ctx.fillStyle = '#2c3e50';
+                ctx.fillRect(-3, -3, 6, 1);
+                ctx.fillRect(-3, 2, 6, 1);
+                
+                ctx.restore();
+            }
+
+            // WINGS: Like the old one, half as small, placed in the middle of the bike
+            if (upgrades.wings.level > 0) {
+                ctx.save();
+                ctx.translate(5, -6); // Positioned in the middle of the bike chassis
+                ctx.scale(0.5, 0.5);
+                ctx.fillStyle = '#34495e';
+                ctx.beginPath();
+                ctx.moveTo(-10, -16);
+                ctx.lineTo(-10, -32);
+                ctx.lineTo(-26, -16);
+                ctx.fill();
+                ctx.fillStyle = '#546e7a';
+                ctx.fillRect(-22, -16, 12, 4);
+                ctx.fillStyle = '#bdc3c7';
+                ctx.beginPath(); ctx.arc(-13, -14, 1, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(-19, -14, 1, 0, Math.PI*2); ctx.fill();
+                ctx.restore();
+            }
+
+            // SUPERCHARGER: Small spinning centrifugal blower belt-linked to crankcase
+            if (upgrades.supercharger.level > 0) {
+                ctx.save();
+                ctx.translate(-2, -2); // Near the mechanical center
+                ctx.fillStyle = '#34495e';
+                ctx.beginPath(); ctx.arc(-4, -1, 4, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 1; ctx.stroke();
+                
+                // Silver belt loop
+                ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.moveTo(-4, -1); ctx.lineTo(0, -5); ctx.stroke();
+                ctx.restore();
+            }
+
+            // OVERDRIVE GEARBOX: Mechanical gear lever and shift-pivot linkage
+            if (upgrades.overdrive.level > 0) {
+                ctx.save();
+                ctx.strokeStyle = '#bdc3c7'; ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(-6, 2);   // Bottom rear linkage peg
+                ctx.lineTo(-2, -2);  // Pivot knuckle
+                ctx.lineTo(2, 0);    // Connecting rod
+                ctx.stroke();
+                
+                ctx.fillStyle = '#2c3e50';
+                ctx.beginPath(); ctx.arc(-2, -2, 1.5, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // --- Core Physics Engine & Stunt Loop Logic ---
+        function satisfyConstraints() {
+            pBack.touching = false;
+            pFront.touching = false;
+            for (let g of ghosts) {
+                g.pBack.touching = false;
+                g.pFront.touching = false;
+            }
+            
+            for (let i = 0; i < 25; i++) { // Increased physics iterations to make seesaws and bridges more rigid
+                if (!crashed) {
+                    // Structural integrity of the bike (Scaled up by 25%)
+                    constrainPoints(pBack, pFront, 50);
+                    constrainPoints(pBack, pHead, 43.75);
+                    constrainPoints(pFront, pHead, 43.75);
+                }
+
+                // Satisfy constraints for each AI Ghost
+                for (let g of ghosts) {
+                    if (!g.crashed) {
+                        constrainPoints(g.pBack, g.pFront, 50);
+                        constrainPoints(g.pBack, g.pHead, 43.75);
+                        constrainPoints(g.pFront, g.pHead, 43.75);
+                    }
+                }
+
+                // Dynamic obstacles constraints
+                for (let c of dynConstraints) constrainPoints(c.p1, c.p2, c.dist);
+                
+                touchingGround = false;
+                
+                // Bike collisions
+                for (let p of points) {
+                    checkGroundCollision(p);
+                    checkDynamicCollision(p);
+                    checkWindmillCollision(p); // Collide with the Smasher Windmills
+                }
+
+                // Ghost collisions
+                for (let g of ghosts) {
+                    g.touchingGround = false;
+                    for (let p of [g.pBack, g.pFront, g.pHead]) {
+                        checkGroundCollision(p);
+                        checkDynamicCollision(p);
+                        checkWindmillCollision(p);
+                    }
+                }
+                
+                // Obstacle collisions with ground
+                for (let p of dynPoints) {
+                    if (!p.isStatic) checkGroundCollision(p);
+                }
+            }
+        }
+
+        function checkGroundCollision(p) {
+            for (let chunk of terrainChunks) {
+                for (let i = 0; i < chunk.length - 1; i++) {
+                    let A = chunk[i];
+                    let B = chunk[i + 1];
+                    
+                    let dx = B.x - A.x;
+                    let dy = B.y - A.y;
+                    let len2 = dx * dx + dy * dy;
+                    if (len2 === 0) continue;
+
+                    let t = ((p.x - A.x) * dx + (p.y - A.y) * dy) / len2;
+                    t = Math.max(0, Math.min(1, t));
+
+                    let closestX = A.x + t * dx;
+                    let closestY = A.y + t * dy;
+
+                    let colRadius = p.r;
+                    let distSq = (p.x - closestX) ** 2 + (p.y - closestY) ** 2;
+                    let crossed = false;
+                    
+                    let vx = p.x - p.px;
+                    let vy = p.y - p.py;
+                    
+                    // Continuous Collision Detection (CCD) to prevent clipping through the ground at high speeds
+                    if (vx*vx + vy*vy > colRadius*colRadius) {
+                        let crossDet = vx * dy - vy * dx;
+                        if (crossDet !== 0) {
+                            let u = ((A.x - p.px) * dy - (A.y - p.py) * dx) / crossDet;
+                            let v = ((A.x - p.px) * vy - (A.y - p.py) * vx) / crossDet;
+                            if (u >= 0 && u <= 1 && v >= 0 && v <= 1) {
+                                crossed = true;
+                                distSq = 0.01;
+                                closestX = A.x + v * dx;
+                                closestY = A.y + v * dy;
+                            }
+                        }
+                    }
+
+                    if (distSq < colRadius * colRadius || crossed) {
+                        let dist = Math.sqrt(distSq);
+                        if (dist === 0) dist = 0.01;
+                        
+                        let overlap = colRadius - dist;
+                        let nx = (p.x - closestX) / dist;
+                        let ny = (p.y - closestY) / dist;
+                        
+                        let lineLen = Math.sqrt(len2);
+                        let lineNx = -dy / lineLen;
+                        let lineNy = dx / lineLen;
+                        // Ground normal should always face UP (negative Y)
+                        if (lineNy > 0) { lineNx = -lineNx; lineNy = -lineNy; }
+
+                        if (crossed) { 
+                            overlap = colRadius; 
+                            nx = lineNx;
+                            ny = lineNy;
+                        } else if (nx * lineNx + ny * lineNy < 0) {
+                            // Fix: If embedded deeply on a seam, the normal points DOWN! Force it UP.
+                            nx = lineNx;
+                            ny = lineNy;
+                            overlap = colRadius + dist; 
+                        }
+
+                        p.x += nx * overlap;
+                        p.y += ny * overlap;
+
+                        vx = p.x - p.px;
+                        vy = p.y - p.py;
+                        let dot = vx * nx + vy * ny;
+                        
+                        if (dot < 0) {
+                            p.px += nx * dot;
+                            p.py += ny * dot;
+                        }
+
+                        if (p.parentGhost) {
+                            let g = p.parentGhost;
+                            if (p.isWheel) {
+                                g.touchingGround = true;
+                                p.touching = true;
+                            }
+                            else if (!g.crashed && p === g.pHead) {
+                                let bikeAngle = Math.atan2(g.pFront.y - g.pBack.y, g.pFront.x - g.pBack.x);
+                                if (Math.abs(bikeAngle) > 1.75) {
+                                    g.triggerCrash();
+                                }
+                            }
+                        } else if (points.includes(p)) {
+                            if (p.isWheel) {
+                                touchingGround = true;
+                                p.touching = true;
+                            }
+                            else if (!crashed && p === pHead) {
+                                // Fix: Only crash if the bike is actually flipped upside down (> 100 degrees)
+                                let bikeAngle = Math.atan2(pFront.y - pBack.y, pFront.x - pBack.x);
+                                if (Math.abs(bikeAngle) > 1.75) triggerCrash();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function checkDynamicCollision(p) {
+            if (p.isStatic) return; 
+            
+            for (let seg of dynSegments) {
+                if (seg.noCollide) continue; // Ignore visual-only segments like supports
+                if (seg.layer && seg.layer !== bikeLayer) continue; // Layer check for loop crossovers!
+                
+                let A = seg.p1;
+                let B = seg.p2;
+                if (p === A || p === B) continue; 
+
+                let dx = B.x - A.x;
+                let dy = B.y - A.y;
+                let len2 = dx * dx + dy * dy;
+                if (len2 === 0) continue;
+
+                let t = ((p.x - A.x) * dx + (p.y - A.y) * dy) / len2;
+                t = Math.max(0, Math.min(1, t));
+
+                let closestX = A.x + t * dx;
+                let closestY = A.y + t * dy;
+
+                let distSq = (p.x - closestX) ** 2 + (p.y - closestY) ** 2;
+                
+                // Take the physical thickness of the board into account to prevent tunneling
+                let colRadius = p.r + (seg.thickness ? seg.thickness / 2 : 0);
+                let crossed = false;
+                
+                // Declare and compute velocity vector safely before potential CCD logic checks
+                let vx = p.x - p.px;
+                let vy = p.y - p.py;
+                
+                // Continuous Collision Detection (CCD) for Loop tracks and Bridges
+                if (vx*vx + vy*vy > colRadius*colRadius) {
+                    let crossDet = vx * dy - vy * dx;
+                    if (crossDet !== 0) {
+                        let u = ((A.x - p.px) * dy - (A.y - p.py) * dx) / crossDet;
+                        let v = ((A.x - p.px) * vy - (A.y - p.py) * vx) / crossDet;
+                        if (u >= 0 && u <= 1 && v >= 0 && v <= 1) {
+                            crossed = true;
+                            distSq = 0.01;
+                            closestX = A.x + v * dx;
+                            closestY = A.y + v * dy;
+                        }
+                    }
+                }
+                
+                if (distSq < colRadius * colRadius || crossed) {
+                    let dist = Math.sqrt(distSq);
+                    if (dist === 0) dist = 0.01;
+                    
+                    let overlap = colRadius - dist;
+                    let nx = (p.x - closestX) / dist;
+                    let ny = (p.y - closestY) / dist;
+                    
+                    if (crossed) { 
+                        overlap = colRadius; 
+                        // Fix: Use the line's surface normal
+                        let lineLen = Math.sqrt(len2);
+                        nx = -dy / lineLen;
+                        ny = dx / lineLen;
+                        if (nx * vx + ny * vy > 0) { nx = -nx; ny = -ny; }
+                    }
+
+                    // Push Ratios:
+                    // Bridge gives way massively (0.1), creating a hill-climb style wave that slows you down naturally!
+                    // See-saws are heavy (0.75). Normal objects are 0.4.
+                    let pushRatio = 0.4;
+                    if (seg.type === 'seesaw') pushRatio = 0.75; 
+                    if (seg.type === 'bridge') pushRatio = 0.1;
+
+                    p.x += nx * overlap * pushRatio;
+                    p.y += ny * overlap * pushRatio;
+
+                    let invRatio = 1 - pushRatio;
+                    if (!A.isStatic) { A.x -= nx * overlap * invRatio * (1-t); A.y -= ny * overlap * invRatio * (1-t); }
+                    if (!B.isStatic) { B.x -= nx * overlap * invRatio * t; B.y -= ny * overlap * invRatio * t; }
+
+                    vx = p.x - p.px;
+                    vy = p.y - p.py;
+                    let dot = vx * nx + vy * ny;
+                    if (dot < 0) {
+                        p.px += nx * dot * pushRatio;
+                        p.py += ny * dot * pushRatio;
+                    }
+
+                    if (p.parentGhost) {
+                        let g = p.parentGhost;
+                        if (p.isWheel) {
+                            g.touchingGround = true;
+                            p.touching = true;
+                        }
+                        else if (!g.crashed && p === g.pHead && seg.type !== 'seesaw' && seg.type !== 'bridge' && seg.type !== 'support') {
+                            let bikeAngle = Math.atan2(g.pFront.y - g.pBack.y, g.pFront.x - g.pBack.x);
+                            if (Math.abs(bikeAngle) > 1.75) g.triggerCrash();
+                        }
+                    } else if (points.includes(p)) {
+                        if (p.isWheel) {
+                            touchingGround = true;
+                            p.touching = true;
+                        }
+                        // Only trigger crash if the obstacle isn't a see-saw or bridge
+                        else if (!crashed && p === pHead && seg.type !== 'seesaw' && seg.type !== 'bridge' && seg.type !== 'support') {
+                            // Fix: Only crash if the bike is actually flipped upside down
+                            let bikeAngle = Math.atan2(pFront.y - pBack.y, pFront.x - pBack.x);
+                            if (Math.abs(bikeAngle) > 1.75) triggerCrash();
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- Custom Windmill (The Smasher) Collision Logic ---
+        function checkWindmillCollision(p) {
+            if (p.isStatic) return;
+            for (let wm of windmills) {
+                // Broad-phase bounding box filter to save performance
+                if (Math.abs(p.x - wm.x) > wm.length + 50 || Math.abs(p.y - wm.y) > wm.length + 50) continue;
+
+                // Check collision against each of the 4 spinning arms
+                for (let i = 0; i < 4; i++) {
+                    let a = wm.angle + i * (Math.PI / 2);
+                    let cosA = Math.cos(a);
+                    let sinA = Math.sin(a);
+                    
+                    let ax = wm.x;
+                    let ay = wm.y;
+                    let bx = wm.x + cosA * wm.length;
+                    let by = wm.y + sinA * wm.length;
+                    
+                    let dx = bx - ax;
+                    let dy = by - ay;
+                    let len2 = dx * dx + dy * dy;
+                    if (len2 === 0) continue;
+
+                    let t = ((p.x - ax) * dx + (p.y - ay) * dy) / len2;
+                    t = Math.max(0, Math.min(1, t));
+
+                    let closestX = ax + t * dx;
+                    let closestY = ay + t * dy;
+
+                    let distSq = (p.x - closestX) ** 2 + (p.y - closestY) ** 2;
+                    let colRadius = p.r + wm.thickness / 2;
+
+                    if (distSq < colRadius * colRadius) {
+                        let dist = Math.sqrt(distSq);
+                        if (dist === 0) dist = 0.01;
+
+                        let overlap = colRadius - dist;
+                        let nx = (p.x - closestX) / dist;
+                        let ny = (p.y - closestY) / dist;
+
+                        // Resolve overlap by pushing the node out
+                        p.x += nx * overlap;
+                        p.y += ny * overlap;
+
+                        // Calculate linear tangential velocity of spinning arm at point of contact: v = w * r
+                        let r = t * wm.length;
+                        let armVx = -wm.speed * r * sinA;
+                        let armVy = wm.speed * r * cosA;
+
+                        // Relative velocity of point relative to the arm
+                        let pvx = p.x - p.px;
+                        let pvy = p.y - p.py;
+
+                        let relativeVx = pvx - armVx;
+                        let relativeVy = pvy - armVy;
+                        
+                        let dot = relativeVx * nx + relativeVy * ny;
+                        if (dot < 0) {
+                            // Elastic bounce from blade + adding momentum
+                            p.px += nx * dot * 1.4;
+                            p.py += ny * dot * 1.4;
+                        }
+
+                        if (p.parentGhost) {
+                            let g = p.parentGhost;
+                            if (p.isWheel) {
+                                g.touchingGround = true;
+                                p.touching = true;
+                            } else if (!g.crashed && p === g.pHead) {
+                                if (Math.hypot(pvx, pvy) > 8) {
+                                    g.triggerCrash();
+                                }
+                            }
+                        } else if (points.includes(p)) {
+                            if (p.isWheel) {
+                                touchingGround = true;
+                                p.touching = true;
+                            } else if (!crashed && p === pHead) {
+                                if (Math.hypot(pvx, pvy) > 8) {
+                                    triggerCrash();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function triggerCrash() {
+            crashed = true;
+            for(let i=0; i<30; i++) {
+                particles.push({
+                    x: pHead.x, y: pHead.y,
+                    vx: (Math.random() - 0.5) * 15,
+                    vy: (Math.random() - 0.5) * 15,
+                    life: 1,
+                    decay: 0.02 + Math.random() * 0.03,
+                    color: Math.random() > 0.5 ? bikePrimaryColor : '#333'
+                });
+            }
+            for(let p of points) {
+                p.px -= (Math.random() - 0.5) * 20;
+                p.py -= Math.random() * 20;
+            }
+        }
+
+        function getTerrainY(x) {
+            for (let chunk of terrainChunks) {
+                if (chunk.length < 2) continue;
+                if (x >= chunk[0].x && x <= chunk[chunk.length - 1].x) {
+                    for (let i = 0; i < chunk.length - 1; i++) {
+                        if (x >= chunk[i].x && x <= chunk[i+1].x) {
+                            let dx = chunk[i+1].x - chunk[i].x;
+                            if (dx === 0) return chunk[i].y;
+                            let t = (x - chunk[i].x) / dx;
+                            return chunk[i].y + t * (chunk[i+1].y - chunk[i].y);
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        function updateNitroUI() {
+            let ring = document.getElementById('nitroRingProgress');
+            if (ring) {
+                // 289 is the circumference of the circle
+                let offset = 289 - (289 * (nitroCharge / 100));
+                ring.style.strokeDashoffset = offset;
+            }
+            
+            let ringBg = document.getElementById('nitroSvgRing')?.firstElementChild;
+            if (ringBg) {
+                if (nitroCharge >= 100) {
+                    // Glow when fully charged
+                    ringBg.setAttribute('stroke', '#f1c40f');
+                    ringBg.setAttribute('fill', '#27ae60');
+                } else {
+                    // Default grey styling
+                    ringBg.setAttribute('stroke', '#7f8c8d');
+                    ringBg.setAttribute('fill', '#34495e');
+                }
+            }
+        }
+
+        function awardPoints(pts, x, y, msg) {
+            score += pts;
+            if (upgrades.nitro.level > 0) {
+                // 10 points = 1% charge
+                nitroCharge += (pts / 10);
+                if (nitroCharge > 100) nitroCharge = 100;
+                updateNitroUI();
+            }
+            if (msg && x && y) {
+                addStuntMessage(msg + " +" + pts, x, y);
+            }
+        }
+        
+        function activateNitro() {
+            if (upgrades.nitro.level > 0 && nitroCharge > 5 && !crashed) { // Require at least 5% charge
+                let chargeRatio = nitroCharge / 100;
+                
+                if (nitroCharge >= 100) {
+                    // Massive bonus for waiting to 100% "Overdrive"
+                    nitroActiveFrames = 25; 
+                    currentNitroPower = upgrades.nitro.level * 0.8 + 1.8; 
+                } else {
+                    // Scaled partial boost
+                    nitroActiveFrames = Math.max(5, Math.floor(15 * chargeRatio));
+                    currentNitroPower = (upgrades.nitro.level * 0.5 + 0.8) * (0.5 + chargeRatio * 0.5);
+                }
+                
+                nitroCharge = 0;
+                updateNitroUI();
+            }
+        }
+
+        function applyPhysics() {
+            // Day cycle made 10x slower
+            dayCycle = (performance.now() * 0.0000015) % 1.0;
+
+            let ghostPoints = [];
+            for (let g of ghosts) {
+                ghostPoints.push(g.pBack, g.pFront, g.pHead);
+            }
+            let allPoints = points.concat(dynPoints).concat(ghostPoints);
+            
+            if (boostCooldown > 0) boostCooldown--;
+
+            for (let p of allPoints) {
+                if (p.isStatic) {
+                    p.px = p.x;
+                    p.py = p.y;
+                    continue;
+                }
+                
+                let vx = (p.x - p.px) * FRICTION;
+                let vy = (p.y - p.py) * FRICTION;
+                
+                let speed = Math.hypot(vx, vy);
+                
+                // Limit removed! You can go as fast as friction and gravity allow.
+                // Just a massive 80 safety cap to stop math from exploding.
+                if (speed > 80) {
+                    vx = (vx / speed) * 80;
+                    vy = (vy / speed) * 80;
+                }
+
+                p.px = p.x;
+                p.py = p.y;
+                
+                // Wings functionality (Glide / Less Gravity)
+                let currentGravity = GRAVITY;
+                if (p.parentGhost) {
+                    let g = p.parentGhost;
+                    if (g.upgrades.wings > 0 && !g.touchingGround) {
+                        currentGravity -= (g.upgrades.wings * 0.015);
+                    }
+                } else if (upgrades.wings.level > 0 && !touchingGround) {
+                    currentGravity -= (upgrades.wings.level * 0.015); // Reduces gravity fall
+                }
+                
+                p.x += vx;
+                p.y += vy + currentGravity;
+                
+                if (p.isWheel) p.angle += vx / p.r;
+            }
+
+            // Coin collection
+            if (!crashed) {
+                let bikeCenter = { x: (pFront.x + pBack.x)/2, y: (pFront.y + pBack.y)/2 };
+                for (let i = coins.length - 1; i >= 0; i--) {
+                    let c = coins[i];
+                    let dx = c.x - bikeCenter.x;
+                    let dy = c.y - bikeCenter.y;
+                    if (dx*dx + dy*dy < 2000) { // Collection radius
+                        coins.splice(i, 1);
+                        sessionCoins += 1;
+                        awardPoints(25, c.x, c.y, "COIN"); // Award score and nitro charge!
+                        // Sparkle particles
+                        for(let j=0; j<8; j++) {
+                            particles.push({
+                                x: c.x, y: c.y,
+                                vx: (Math.random()-0.5)*8, vy: (Math.random()-0.5)*8,
+                                life: 1, decay: 0.05, color: '#FFD700'
+                            });
+                        }
+                    }
+                }
+            }
+
+            // Update flip combo timer
+            if (flipComboTimer > 0) {
+                flipComboTimer--;
+                if (flipComboTimer === 0) {
+                    justFlipped = false;
+                }
+            }
+
+            // Resolve player active pose based on held down stunt keys
+            playerPose = 'none';
+            if (keys['z']) playerPose = 'superman';
+            else if (keys['x']) playerPose = 'nohand';
+            else if (keys['c']) playerPose = 'cancan';
+
+            if (!crashed) {
+                // Stunt Detection System
+                let currentAngle = Math.atan2(pFront.y - pBack.y, pFront.x - pBack.x);
+                
+                if (!touchingGround) {
+                    airFrames++;
+                    let dAngle = currentAngle - lastAngle;
+                    if (dAngle > Math.PI) dAngle -= Math.PI * 2;
+                    if (dAngle < -Math.PI) dAngle += Math.PI * 2;
+                    flipAngle += dAngle;
+
+                    // --- NEW IN-AIR TRIGGER FOR FLIPS ---
+                    let currentFlips = Math.floor(Math.abs(flipAngle) / (Math.PI * 1.95));
+                    if (currentFlips > completedFlipsThisJump) {
+                        let newFlips = currentFlips - completedFlipsThisJump;
+                        completedFlipsThisJump = currentFlips;
+                        awardPoints(150 * newFlips, pFront.x, pFront.y - 80, (currentFlips > 1 ? currentFlips + "x " : "") + "Flip!");
+                        
+                        // Active flip combo timeline
+                        justFlipped = true;
+                        flipComboTimer = 180; // 3 seconds window to land and start a wheelie
+                        comboSignaled = false;
+                    }
+
+                    // --- NEW IN-AIR TRIGGER FOR AIR TIME ---
+                    if (airFrames >= nextAirTimeMilestone) {
+                        let seconds = nextAirTimeMilestone / 60;
+                        awardPoints(50, pFront.x, pFront.y - 50, "Air Time " + seconds + "s!");
+                        nextAirTimeMilestone += 60;
+                    }
+
+                    // Accumulate mid-air posing stunt points
+                    if (playerPose !== 'none') {
+                        stuntPointsThisJump += 5;
+                        lastPosedStunt = playerPose;
+                    }
+                } else {
+                    // Check if player landed while actively holding down a trick pose
+                    if (playerPose !== 'none') {
+                        triggerCrash();
+                        addStuntMessage("STUNT CRASHED!", pFront.x, pFront.y - 70);
+                    }
+
+                    // Successful land with released pose checks
+                    if (!prevTouchingGround && stuntPointsThisJump > 0) {
+                        awardPoints(stuntPointsThisJump, pFront.x, pFront.y - 80, lastPosedStunt.toUpperCase() + " LANDED!");
+                        stuntPointsThisJump = 0;
+                        lastPosedStunt = 'none';
+                    }
+
+                    // Reset air stunt tracking values upon hitting the ground
+                    airFrames = 0;
+                    flipAngle = 0;
+                    completedFlipsThisJump = 0;
+                    nextAirTimeMilestone = 60;
+                    if (playerPose === 'none') {
+                        stuntPointsThisJump = 0;
+                    }
+                    
+                    // Wheelie check: Back wheel touching, front wheel in air, engine engaged
+                    if (pBack.touching && !pFront.touching && (keys['arrowup'] || keys['w'])) {
+                        wheelieFrames++;
+                    } else {
+                        if (wheelieFrames > 30) {
+                            let pts = Math.floor(wheelieFrames / 2);
+                            
+                            // Check if flip-wheelie combo condition met
+                            if (justFlipped && flipComboTimer > 0) {
+                                pts *= 2; // Double points
+                                if (!comboSignaled) {
+                                    awardPoints(pts, pBack.x, pBack.y - 40, "2X FLIP-WHEELIE COMBO!");
+                                    comboSignaled = true;
+                                }
+                            } else {
+                                awardPoints(pts, pBack.x, pBack.y - 40, "Wheelie!");
+                            }
+                        }
+                        wheelieFrames = 0;
+                    }
+                }
+                lastAngle = currentAngle;
+                prevTouchingGround = touchingGround;
+
+                // Check Triggers (Loop Layer changes)
+                for (let tp of dynPoints) {
+                    if (tp.isTrigger) {
+                        let dx = pFront.x - tp.x;
+                        let dy = pFront.y - tp.y;
+                        if (dx*dx + dy*dy < 40000) { // Large trigger radius so you can't miss it
+                            tp.triggerAction();
+                        }
+                    }
+                }
+
+                // Check Booster Collisions
+                for (let b of boosters) {
+                    let dx = b.x - pFront.x;
+                    let dy = b.y - pFront.y;
+                    if (dx*dx + dy*dy < 2500 && boostCooldown <= 0) { // Collision radius
+                        // 1: Green (Small), 2: Orange (Medium), 3: Purple (Massive)
+                        let power = b.type === 1 ? 15 : (b.type === 2 ? 25 : 40); // Stabilized speed multipliers
+                        let bx = Math.cos(b.angle) * power;
+                        let by = Math.sin(b.angle) * power - (power * 0.25); // Lift slightly
+                        
+                        // Apply instant velocity
+                        pFront.px -= bx; pFront.py -= by;
+                        pBack.px -= bx; pBack.py -= by;
+                        pHead.px -= bx; pHead.py -= by;
+                        boostCooldown = 30; // Prevent hitting multiple times
+                        
+                        // Booster explosion particles
+                        for(let i=0; i<25; i++) {
+                            particles.push({
+                                x: b.x, y: b.y,
+                                vx: (Math.random()-0.5)*15, vy: (Math.random()-0.5)*15 - 5,
+                                life: 1, decay: 0.03, color: b.color
+                            });
+                        }
+                    }
+                }
+
+                let dx = pFront.x - pBack.x;
+                let dy = pFront.y - pBack.y;
+                let len = Math.hypot(dx, dy);
+                let nx = dx / len;
+                let ny = dy / len;
+                
+                // --- CUSTOM PARTS PHYSICS ---
+                // Nitro Active Burst
+                if (nitroActiveFrames > 0) {
+                    nitroActiveFrames--;
+                    let boostForce = currentNitroPower; 
+                    pFront.px -= nx * boostForce; pFront.py -= ny * boostForce;
+                    pBack.px -= nx * boostForce; pBack.py -= ny * boostForce;
+                    pHead.px -= nx * boostForce; pHead.py -= ny * boostForce;
+                    
+                    // Massive green explosion particles (Adjusted for larger chassis)
+                    particles.push({
+                        x: pBack.x - nx * 25, y: pBack.y - ny * 25 - 12,
+                        vx: -nx * 15 + (Math.random()-0.5)*5, vy: -ny * 15 + (Math.random()-0.5)*5,
+                        life: 1, decay: 0.05, color: '#7cb342'
+                    });
+                }
+                
+                // Wings Active Air Boost
+                if (upgrades.wings.level > 0 && !touchingGround) {
+                    let airBoost = upgrades.wings.level * 0.05;
+                    pFront.px -= nx * airBoost; pFront.py -= ny * airBoost;
+                    pBack.px -= nx * airBoost; pBack.py -= ny * airBoost;
+                    pHead.px -= nx * airBoost; pHead.py -= ny * airBoost;
+                }
+
+                if (touchingGround) {
+                    if (keys['arrowup'] || keys['w']) {
+                        let activeMotorForce = BASE_MOTOR_FORCE + (upgrades.engine.level * 0.04) + (upgrades.turbo.level * 0.02);
+                        
+                        pBack.px -= nx * activeMotorForce;
+                        pBack.py -= ny * activeMotorForce;
+                        pFront.px -= nx * activeMotorForce;
+                        pFront.py -= ny * activeMotorForce;
+                        
+                        // Grip upgrade improves downforce keeping wheels stuck to the ground
+                        let downforce = 0.3 + (upgrades.grip.level * 0.02);
+                        pBack.py -= downforce;
+                        pFront.py -= downforce;
+
+                        if (Math.random() < 0.7) {
+                            particles.push({
+                                x: pBack.x, y: pBack.y + 13, // Adjusted for larger tires
+                                vx: -nx * 6 + (Math.random()-0.5)*4,
+                                vy: -ny * 2 - Math.random()*4,
+                                life: 1, decay: 0.04, color: '#5c3a21'
+                            });
+                        }
+                    }
+                    
+                    if (keys['arrowdown'] || keys['s']) {
+                        let activeMotorForce = BASE_MOTOR_FORCE + (upgrades.engine.level * 0.04);
+                        pBack.px += nx * activeMotorForce * 0.6;
+                        pBack.py += ny * activeMotorForce * 0.6;
+                        pFront.px += nx * activeMotorForce * 0.6;
+                        pFront.py += ny * activeMotorForce * 0.6;
+                        
+                        pBack.py -= 0.3;
+                        pFront.py -= 0.3;
+                    }
+                }
+                
+                // Afterburner Active (Constant small boost while throttling)
+                if (upgrades.afterburner.level > 0 && (keys['arrowup'] || keys['w'])) {
+                    let abForce = upgrades.afterburner.level * 0.06;
+                    pBack.px -= nx * abForce; pBack.py -= ny * abForce;
+                    pFront.px -= nx * abForce; pFront.py -= ny * abForce;
+                    pHead.px -= nx * abForce; pHead.py -= ny * abForce;
+                    
+                    // Blue jet flame particles (Adjusted for larger chassis)
+                    particles.push({
+                        x: pBack.x - nx * 25, y: pBack.y - ny * 25 - 12,
+                        vx: -nx * 10 + (Math.random() - 0.5) * 2, vy: -ny * 10 + (Math.random() - 0.5) * 2,
+                        life: 1, decay: 0.1, color: '#3498db'
+                    });
+                }
+
+                // --- 1. SUPERCHARGER (Circular Part) ---
+                // Continuous push force active while running at maximum speeds
+                if (upgrades.supercharger.level > 0) {
+                    let speedSq = (pBack.x - pBack.px) ** 2 + (pBack.y - pBack.py) ** 2;
+                    if (speedSq > 150) { // Travelling at high velocity
+                        let scPush = upgrades.supercharger.level * 0.04;
+                        pFront.px -= nx * scPush; pFront.py -= ny * scPush;
+                        pBack.px -= nx * scPush; pBack.py -= ny * scPush;
+                        
+                        // Emit aerodynamic cyan wind streak particles
+                        if (Math.random() < 0.2) {
+                            particles.push({
+                                x: pBack.x - nx * 20, y: pBack.y - ny * 20,
+                                vx: -nx * 4 + (Math.random() - 0.5) * 2, vy: -ny * 2 + (Math.random() - 0.5) * 2,
+                                life: 0.7, decay: 0.04, color: '#00e5ff'
+                            });
+                        }
+                    }
+                }
+
+                // --- 2. OVERDRIVE GEARBOX (Z-Shape Part) ---
+                // Moving forward continuously on the ground for 3 seconds gives an instant gear shift boost
+                if (upgrades.overdrive.level > 0) {
+                    let isThrottling = keys['arrowup'] || keys['w'];
+                    if (isThrottling && touchingGround) {
+                        gearShiftTimer++;
+                        if (gearShiftTimer >= 180) { // 180 frames = 3 seconds at 60 FPS
+                            gearShiftTimer = 0;
+                            let odPower = 1.3 + (upgrades.overdrive.level * 0.35);
+                            pFront.px -= nx * odPower; pFront.py -= ny * odPower;
+                            pBack.px -= nx * odPower; pBack.py -= ny * odPower;
+                            pHead.px -= nx * odPower; pHead.py -= ny * odPower;
+
+                            awardPoints(150, pFront.x, pFront.y - 65, "OVERDRIVE GEAR!");
+
+                            // Gear-shift orange spark burst
+                            for (let j = 0; j < 18; j++) {
+                                particles.push({
+                                    x: pBack.x, y: pBack.y,
+                                    vx: -nx * 10 + (Math.random() - 0.5) * 6, vy: -ny * 3 - Math.random() * 6,
+                                    life: 1.1, decay: 0.05, color: '#f39c12'
+                                });
+                            }
+                        }
+                    } else {
+                        if (gearShiftTimer > 0) gearShiftTimer = Math.max(0, gearShiftTimer - 2);
+                    }
+                }
+
+                let perpX = -ny;
+                let perpY = nx;
+                
+                if (keys['arrowright'] || keys['d']) {
+                    pBack.px += perpX * FLIP_TORQUE;
+                    pBack.py += perpY * FLIP_TORQUE;
+                    pFront.px -= perpX * FLIP_TORQUE;
+                    pFront.py -= perpY * FLIP_TORQUE;
+                }
+                if (keys['arrowleft'] || keys['a']) {
+                    pBack.px -= perpX * FLIP_TORQUE;
+                    pBack.py -= perpY * FLIP_TORQUE;
+                    pFront.px += perpX * FLIP_TORQUE;
+                    pFront.py -= perpY * FLIP_TORQUE;
+                }
+
+                // Update distance traveled based on front wheel position
+                if (pFront.x > distance) {
+                    distance = Math.floor(pFront.x / 10);
+                }
+
+                // Sync live coordinates to Firebase Firestore
+                syncPlayerPoseToCloud();
+            }
+
+            // Apply Ghost AI Inputs and Forces
+            for (let g of ghosts) {
+                if (g.crashed) {
+                    g.crashTimer++;
+                    if (g.crashTimer > 180) {
+                        g.reset();
+                    }
+                    continue;
+                }
+
+                let inputs = g.updateAIInputs();
+
+                let gdx = g.pFront.x - g.pBack.x;
+                let gdy = g.pFront.y - g.pBack.y;
+                let glen = Math.hypot(gdx, gdy);
+                let gnx = gdx / glen;
+                let gny = gdy / glen;
+
+                // Afterburner logic for ghost
+                if (g.upgrades.afterburner > 0 && inputs.forward) {
+                    let abForce = g.upgrades.afterburner * 0.06;
+                    g.pFront.px -= gnx * abForce; g.pFront.py -= gny * abForce;
+                    g.pBack.px -= gnx * abForce; g.pBack.py -= gny * abForce;
+                    g.pHead.px -= gnx * abForce; g.pHead.py -= gny * abForce;
+
+                    particles.push({
+                        x: g.pBack.x - gnx * 25, y: g.pBack.y - gny * 25 - 12,
+                        vx: -gnx * 10 + (Math.random() - 0.5) * 2, vy: -gny * 10 + (Math.random() - 0.5) * 2,
+                        life: 1.0, decay: 0.1, color: '#3498db'
+                    });
+                }
+
+                // Wings in air glide for ghost
+                if (g.upgrades.wings > 0 && !g.touchingGround) {
+                    let airBoost = g.upgrades.wings * 0.05;
+                    g.pFront.px -= gnx * airBoost; g.pFront.py -= gny * airBoost;
+                    g.pBack.px -= gnx * airBoost; g.pBack.py -= gny * airBoost;
+                    g.pHead.px -= gnx * airBoost; g.pHead.py -= gny * airBoost;
+                }
+
+                if (g.touchingGround) {
+                    if (inputs.forward) {
+                        let activeMotorForce = BASE_MOTOR_FORCE + (g.upgrades.engine * 0.04) + (g.upgrades.turbo * 0.02);
+                        g.pBack.px -= gnx * activeMotorForce;
+                        g.pBack.py -= gny * activeMotorForce;
+                        g.pFront.px -= gnx * activeMotorForce;
+                        g.pFront.py -= gny * activeMotorForce;
+
+                        let downforce = 0.3 + (g.upgrades.grip * 0.02);
+                        g.pBack.py -= downforce;
+                        g.pFront.py -= downforce;
+
+                        if (Math.random() < 0.7) {
+                            particles.push({
+                                x: g.pBack.x, y: g.pBack.y + 13,
+                                vx: -gnx * 6 + (Math.random() - 0.5) * 4,
+                                vy: -gny * 2 - Math.random() * 4,
+                                life: 1, decay: 0.04, color: '#5c3a21'
+                            });
+                        }
+                    }
+                }
+
+                // Supercharger
+                if (g.upgrades.supercharger > 0) {
+                    let speedSq = (g.pBack.x - g.pBack.px) ** 2 + (g.pBack.y - g.pBack.py) ** 2;
+                    if (speedSq > 150) {
+                        let scPush = g.upgrades.supercharger * 0.04;
+                        g.pFront.px -= gnx * scPush; g.pFront.py -= gny * scPush;
+                        g.pBack.px -= gnx * scPush; g.pBack.py -= gny * scPush;
+                    }
+                }
+
+                // Overdrive
+                if (g.upgrades.overdrive > 0) {
+                    if (inputs.forward && g.touchingGround) {
+                        g.gearShiftTimer++;
+                        if (g.gearShiftTimer >= 180) {
+                            g.gearShiftTimer = 0;
+                            let odPower = 1.3 + (g.upgrades.overdrive * 0.35);
+                            g.pFront.px -= gnx * odPower; g.pFront.py -= gny * odPower;
+                            g.pBack.px -= gnx * odPower; g.pBack.py -= gny * odPower;
+                            g.pHead.px -= gnx * odPower; g.pHead.py -= gny * gny;
+
+                            for (let j = 0; j < 12; j++) {
+                                particles.push({
+                                    x: g.pBack.x, y: g.pBack.y,
+                                    vx: -gnx * 10 + (Math.random() - 0.5) * 6, vy: -gny * 3 - Math.random() * 6,
+                                    life: 1.1, decay: 0.05, color: '#f39c12'
+                                });
+                            }
+                        }
+                    } else {
+                        if (g.gearShiftTimer > 0) g.gearShiftTimer = Math.max(0, g.gearShiftTimer - 2);
+                    }
+                }
+
+                // Rotate / balance in air
+                let perpX = -gny;
+                let perpY = gnx;
+                if (inputs.right) {
+                    g.pBack.px += perpX * FLIP_TORQUE;
+                    g.pBack.py += perpY * FLIP_TORQUE;
+                    g.pFront.px -= perpX * FLIP_TORQUE;
+                    g.pFront.py -= perpY * FLIP_TORQUE;
+                }
+                if (inputs.left) {
+                    g.pBack.px -= perpX * FLIP_TORQUE;
+                    g.pBack.py -= perpY * FLIP_TORQUE;
+                    g.pFront.px += perpX * FLIP_TORQUE;
+                    g.pFront.py -= perpY * FLIP_TORQUE;
+                }
+
+                // Nitro active boost
+                if (g.nitroActiveFrames > 0) {
+                    g.nitroActiveFrames--;
+                    let boostForce = g.currentNitroPower;
+                    g.pFront.px -= gnx * boostForce; g.pFront.py -= gny * boostForce;
+                    g.pBack.px -= gnx * boostForce; g.pBack.py -= gny * boostForce;
+                    g.pHead.px -= gnx * boostForce; g.pHead.py -= gny * boostForce;
+
+                    particles.push({
+                        x: g.pBack.x - gnx * 25, y: g.pBack.y - gny * 25 - 12,
+                        vx: -gnx * 15 + (Math.random() - 0.5) * 5, vy: -gny * 15 + (Math.random() - 0.5) * 5,
+                        life: 1.0, decay: 0.05, color: '#7cb342'
+                    });
+                } else {
+                    // charge nitro over time
+                    if (g.nitroCharge < 100) g.nitroCharge += 0.15;
+                }
+
+                // Keep track of ghost trail
+                g.trail.push({ x: g.pBack.x, y: g.pBack.y });
+                if (g.trail.length > 15) g.trail.shift();
+
+                // Kill Z for ghost (falling off the bottom of the map)
+                let gTyBack = getTerrainY(g.pBack.x);
+                let gTyFront = getTerrainY(g.pFront.x);
+                let gUnderGround = false;
+                if (gTyBack !== null && g.pBack.y > gTyBack + 250) gUnderGround = true;
+                if (gTyFront !== null && g.pFront.y > gTyFront + 250) gUnderGround = true;
+                if (gUnderGround || g.pBack.y > camY + height + 500) {
+                    g.triggerCrash();
+                }
+
+                // Update AI Ghost skeletal joints animation smoothly
+                let gPose = g.activePose;
+                let gTx = {
+                    hipX: -4, hipY: -13,
+                    shoulderX: 0, shoulderY: -27,
+                    headX: 0, headY: -37,
+                    handX: 10, handY: -22,
+                    hand2X: 10, hand2Y: -22,
+                    footX: -2, footY: 5,
+                    foot2X: -2, foot2Y: 5
+                };
+                if (gPose === 'superman') {
+                    gTx.hipX = -32; gTx.hipY = -10;
+                    gTx.shoulderX = -12; gTx.shoulderY = -15;
+                    gTx.headX = -17; gTx.headY = -23;
+                    gTx.handX = 10; gTx.handY = -22;
+                    gTx.hand2X = 10; gTx.hand2Y = -22;
+                    gTx.footX = -45; gTx.footY = -8;
+                    gTx.foot2X = -42; gTx.foot2Y = -5;
+                } else if (gPose === 'nohand') {
+                    gTx.hipX = -2; gTx.hipY = -14;
+                    gTx.shoulderX = 0; gTx.shoulderY = -28;
+                    gTx.headX = 0; gTx.headY = -38;
+                    gTx.handX = -20; gTx.handY = -34;
+                    gTx.hand2X = 20; gTx.hand2Y = -34;
+                    gTx.footX = -2; gTx.footY = 5;
+                    gTx.foot2X = -2; gTx.foot2Y = 5;
+                } else if (gPose === 'cancan') {
+                    gTx.hipX = -3; gTx.hipY = -13;
+                    gTx.shoulderX = 1; gTx.shoulderY = -27;
+                    gTx.headX = 2; gTx.headY = -37;
+                    gTx.handX = 10; gTx.handY = -22;
+                    gTx.hand2X = 10; gTx.hand2Y = -22;
+                    gTx.footX = 22; gTx.footY = -12;
+                    gTx.foot2X = 24; gTx.foot2Y = -8;
+                }
+                for (let key in g.rider) {
+                    g.rider[key] += (gTx[key] - g.rider[key]) * 0.15;
+                }
+            }
+
+            satisfyConstraints();
+            
+            // --- SAFETY CLAMP ---
+            // Prevent constraints from infinitely exploding position/velocity on massive impacts
+            for (let p of allPoints) {
+                if (p.isStatic) continue;
+                let vx = p.x - p.px;
+                let vy = p.y - p.py;
+                let speed = Math.hypot(vx, vy);
+                if (speed > 80) {
+                    p.x = p.px + (vx / speed) * 80;
+                    p.y = p.py + (vy / speed) * 80;
+                }
+            }
+
+            // Respawn / Kill Z Logic
+            let tyBack = getTerrainY(pBack.x);
+            let tyFront = getTerrainY(pFront.x);
+            
+            let underGround = false;
+            if (tyBack !== null && pBack.y > tyBack + 150) underGround = true;
+            if (tyFront !== null && pFront.y > tyFront + 150) underGround = true;
+
+            if (underGround) {
+                if (!crashed) triggerCrash();
+                crashTimer += 3; // Fast respawn if stuck under ground
+            } else if (pBack.y > camY + height + 300) {
+                if (!crashed) triggerCrash();
+                crashTimer += 2; // Medium-fast respawn if falling into gap
+            }
+
+            // Death Screen and Score Tally Logic
+            if (crashed) {
+                crashTimer++;
+                
+                // Roll up the distance animation gracefully
+                if (animatedDistance < distance) {
+                    animatedDistance = Math.min(distance, animatedDistance + Math.ceil((distance - animatedDistance) * 0.08) + 1);
+                }
+
+                if (crashTimer > 60 && score > 0) {
+                    if (crashTimer % 2 === 0) {
+                        // Drain 10% of score rapidly, or a minimum of 10 points
+                        let drainAmount = Math.max(10, Math.floor(score * 0.1));
+                        if (drainAmount > score) drainAmount = score;
+                        
+                        score -= drainAmount;
+                        sessionCoins += Math.ceil(drainAmount / 10); // 10 to 1 rounded up
+                    }
+                    // Freeze the restart timer until the score hits exactly 0
+                    if (crashTimer > 140 && score > 0) {
+                        crashTimer = 140; 
+                    }
+                }
+                
+                // Restart gracefully after score clears and enough time has passed
+                if (crashTimer > 180 && score <= 0) {
+                    totalCoins += sessionCoins; // Save to persistent bank!
+                    saveProgress();
+                    initGame();
+                }
+            }
+        }
+
+        function update() {
+            applyPhysics();
+
+            generateTerrain(camX + width + 1000);
+
+            // Update Smasher Windmill rotations
+            for (let wm of windmills) {
+                wm.angle += wm.speed;
+            }
+
+            // Update player skeletal joint lerp
+            let pose = playerPose;
+            let tx = {
+                hipX: -4, hipY: -13,
+                shoulderX: 0, shoulderY: -27,
+                headX: 0, headY: -37,
+                handX: 10, handY: -22,
+                hand2X: 10, hand2Y: -22,
+                footX: -2, footY: 5,
+                foot2X: -2, foot2Y: 5
+            };
+            if (pose === 'superman') {
+                tx.hipX = -32; tx.hipY = -10;
+                tx.shoulderX = -12; tx.shoulderY = -15;
+                tx.headX = -17; tx.headY = -23;
+                tx.handX = 10; tx.handY = -22;
+                tx.hand2X = 10; tx.hand2Y = -22;
+                tx.footX = -45; tx.footY = -8;
+                tx.foot2X = -42; tx.foot2Y = -5;
+            } else if (pose === 'nohand') {
+                tx.hipX = -2; tx.hipY = -14;
+                tx.shoulderX = 0; tx.shoulderY = -28;
+                tx.headX = 0; tx.headY = -38;
+                tx.handX = -20; tx.handY = -34;
+                tx.hand2X = 20; tx.hand2Y = -34;
+                tx.footX = -2; tx.footY = 5;
+                tx.foot2X = -2; tx.foot2Y = 5;
+            } else if (pose === 'cancan') {
+                tx.hipX = -3; tx.hipY = -13;
+                tx.shoulderX = 1; tx.shoulderY = -27;
+                tx.headX = 2; tx.headY = -37;
+                tx.handX = 10; tx.handY = -22;
+                tx.hand2X = 10; tx.hand2Y = -22;
+                tx.footX = 22; tx.footY = -12;
+                tx.foot2X = 24; tx.foot2Y = -8;
+            }
+            let ease = 0.15;
+            for (let key in playerRider) {
+                playerRider[key] += (tx[key] - playerRider[key]) * ease;
+            }
+
+            // Sync other connected players
+            updateRemotePlayers();
+            
+            // Cleanup off-screen physics bodies & windmills
+            dynPoints = dynPoints.filter(p => p.x > camX - 1500);
+            dynConstraints = dynConstraints.filter(c => c.p1.x > camX - 1500 && c.p2.x > camX - 1500);
+            dynSegments = dynSegments.filter(s => s.p1.x > camX - 1500 && s.p2.x > camX - 1500);
+            windmills = windmills.filter(wm => wm.x > camX - 1500);
+            boosters = boosters.filter(b => b.x > camX - 1500);
+            coins = coins.filter(c => c.x > camX - 1500);
+
+            for (let i = stuntMessages.length - 1; i >= 0; i--) {
+                stuntMessages[i].life--;
+                if (stuntMessages[i].life <= 0) stuntMessages.splice(i, 1);
+            }
+
+            if (!crashed) {
+                trail.push({ x: pBack.x, y: pBack.y });
+                if (trail.length > 25) trail.shift();
+            } else {
+                trail.shift();
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= p.decay;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            let targetCamX = pFront.x + width * 0.15;
+            let targetCamY = pFront.y;
+            
+            // Fix: Prevent camera from infinitely falling into the void so the kill-Z cleanly triggers a reset!
+            let tyFront = getTerrainY(pFront.x);
+            if (tyFront !== null && targetCamY > tyFront + 250) {
+                targetCamY = tyFront + 250;
+            } else if (tyFront === null && pFront.y > camY + 300) {
+                targetCamY = camY; 
+            }
+
+            camX += (targetCamX - camX) * 0.1;
+            camY += (targetCamY - camY) * 0.1;
+        }
+
+        // --- Rendering ---
+        function draw() {
+            // Calculate Day cycle gradient colors
+            let sky = getSkyGradient(dayCycle);
+            let skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+            
+            skyGrad.addColorStop(0, sky.c1);
+            skyGrad.addColorStop(1, sky.c2);
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Twinkling stars at Night
+            let nightIntensity = 0;
+            if (dayCycle > 0.35 && dayCycle < 0.45) nightIntensity = (dayCycle - 0.35) / 0.1;
+            else if (dayCycle >= 0.45 && dayCycle <= 0.75) nightIntensity = 1;
+            else if (dayCycle > 0.75 && dayCycle < 0.85) nightIntensity = (0.85 - dayCycle) / 0.1;
+
+            if (nightIntensity > 0) {
+                ctx.save();
+                ctx.fillStyle = '#fff';
+                for (let star of stars) {
+                    let alpha = 0.3 + 0.7 * Math.sin(performance.now() * 0.005 + star.x * 100);
+                    ctx.globalAlpha = nightIntensity * alpha;
+                    ctx.beginPath();
+                    ctx.arc(star.x * width, star.y * height, star.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            ctx.save();
+            ctx.translate(width / 2 - camX, height / 2 - camY);
+
+            // Draw Smasher Windmills (Background towers and structures)
+            for (let wm of windmills) {
+                // Tower base
+                ctx.fillStyle = '#7f8c8d';
+                ctx.strokeStyle = '#2c3e50';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(wm.x, wm.y);
+                ctx.lineTo(wm.x - 32, wm.y + 250);
+                ctx.lineTo(wm.x + 32, wm.y + 250);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Trusses
+                ctx.strokeStyle = '#34495e';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(wm.x - 16, wm.y + 125);
+                ctx.lineTo(wm.x + 16, wm.y + 125);
+                ctx.moveTo(wm.x - 8, wm.y + 62);
+                ctx.lineTo(wm.x + 8, wm.y + 62);
+                ctx.moveTo(wm.x - 24, wm.y + 187);
+                ctx.lineTo(wm.x + 24, wm.y + 187);
+                // Criss-cross wires
+                ctx.moveTo(wm.x - 8, wm.y + 62); ctx.lineTo(wm.x + 16, wm.y + 125);
+                ctx.moveTo(wm.x + 8, wm.y + 62); ctx.lineTo(wm.x - 16, wm.y + 125);
+                ctx.moveTo(wm.x - 16, wm.y + 125); ctx.lineTo(wm.x + 24, wm.y + 187);
+                ctx.moveTo(wm.x + 16, wm.y + 125); ctx.lineTo(wm.x - 24, wm.y + 187);
+                ctx.stroke();
+
+                // Spin Axis Mount
+                ctx.save();
+                ctx.translate(wm.x, wm.y);
+                ctx.rotate(wm.angle);
+
+                // 4 Blades
+                for (let i = 0; i < 4; i++) {
+                    ctx.save();
+                    ctx.rotate(i * Math.PI / 2);
+                    
+                    // Main Wood Plank
+                    ctx.fillStyle = '#8B4513';
+                    ctx.strokeStyle = '#3e1f08';
+                    ctx.lineWidth = 3;
+                    ctx.fillRect(0, -wm.thickness / 2, wm.length, wm.thickness);
+                    ctx.strokeRect(0, -wm.thickness / 2, wm.length, wm.thickness);
+
+                    // Warning stripes / industrial highlights
+                    ctx.fillStyle = '#e67e22';
+                    ctx.fillRect(wm.length * 0.75, -wm.thickness / 2, wm.length * 0.2, wm.thickness);
+                    ctx.fillStyle = '#f1c40f';
+                    ctx.fillRect(wm.length * 0.45, -wm.thickness / 2, wm.length * 0.15, wm.thickness);
+
+                    // Cross lattice support ribs
+                    ctx.strokeStyle = '#5c3a21';
+                    ctx.lineWidth = 1.5;
+                    for (let x = 15; x < wm.length - 8; x += 15) {
+                        ctx.beginPath();
+                        ctx.moveTo(x, -wm.thickness * 1.2);
+                        ctx.lineTo(x, wm.thickness * 1.2);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+
+                // Center spinner hub cap
+                ctx.fillStyle = '#34495e';
+                ctx.beginPath();
+                ctx.arc(0, 0, 18, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#1a252f';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                // Red dome bolt center
+                ctx.fillStyle = '#e74c3c';
+                ctx.beginPath();
+                ctx.arc(0, 0, 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            // Draw Dynamic Obstacles (Bridges and Seesaws)
+            for (let seg of dynSegments) {
+                let dx = seg.p2.x - seg.p1.x;
+                let dy = seg.p2.y - seg.p1.y;
+                let dist = Math.hypot(dx, dy);
+                let angle = Math.atan2(dy, dx);
+                let cx = (seg.p1.x + seg.p2.x) / 2;
+                let cy = (seg.p1.y + seg.p2.y) / 2;
+                
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(angle);
+                
+                if (seg.type === 'bridge') {
+                    ctx.fillStyle = '#D2B48C'; // Light wood
+                    ctx.strokeStyle = '#654321'; // Dark wood border
+                    ctx.lineWidth = 2;
+                    let plankLen = dist - 2; // Slight gap between boards
+                    ctx.fillRect(-plankLen/2, -seg.thickness/2, plankLen, seg.thickness);
+                    ctx.strokeRect(-plankLen/2, -seg.thickness/2, plankLen, seg.thickness);
+                    
+                    // Draw a little rope joint between them
+                    ctx.fillStyle = '#eee';
+                    ctx.beginPath();
+                    ctx.arc(-plankLen/2, -seg.thickness/2 - 1, 2, 0, Math.PI*2);
+                    ctx.arc(plankLen/2, -seg.thickness/2 - 1, 2, 0, Math.PI*2);
+                    ctx.fill();
+                } else if (seg.type === 'seesaw') {
+                    ctx.fillStyle = '#8B4513';
+                    ctx.strokeStyle = '#3e1f08';
+                    ctx.lineWidth = 3;
+                    ctx.fillRect(-dist/2, -seg.thickness/2, dist, seg.thickness);
+                    ctx.strokeRect(-dist/2, -seg.thickness/2, dist, seg.thickness);
+                } else if (seg.type === 'wood_solid') {
+                    ctx.fillStyle = '#8B4513';
+                    ctx.strokeStyle = '#3e1f08';
+                    ctx.lineWidth = 4;
+                    ctx.fillRect(-dist/2, -seg.thickness/2, dist, seg.thickness);
+                    ctx.strokeRect(-dist/2, -seg.thickness/2, dist, seg.thickness);
+                } else if (seg.type === 'support') {
+                    ctx.fillStyle = '#654321';
+                    ctx.fillRect(-dist/2, -seg.thickness/2, dist, seg.thickness);
+                }
+                ctx.restore();
+            }
+            
+            // Draw Seesaw Pivots
+            for (let p of dynPoints) {
+                if (p.isPivot) {
+                    ctx.fillStyle = '#5c3a21'; // Base dirt color
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(p.x - 25, p.y + 60); // Extend into ground
+                    ctx.lineTo(p.x + 25, p.y + 60);
+                    ctx.fill();
+                    
+                    // Center Bolt
+                    ctx.fillStyle = '#333';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 6, 0, Math.PI*2); 
+                    ctx.fill();
+                    ctx.fillStyle = '#aaa';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 3, 0, Math.PI*2);
+                    ctx.fill();
+                }
+            }
+
+            // Draw Terrain (Grass and Dirt)
+            for (let chunk of terrainChunks) {
+                if (chunk.length < 2) continue;
+                
+                // Solid Dirt Fill down to bottom of screen
+                ctx.beginPath();
+                ctx.moveTo(chunk[0].x, chunk[0].y);
+                for (let i = 1; i < chunk.length; i++) {
+                    ctx.lineTo(chunk[i].x, chunk[i].y);
+                }
+                ctx.lineTo(chunk[chunk.length-1].x, camY + height + 1000);
+                ctx.lineTo(chunk[0].x, camY + height + 1000);
+                ctx.closePath();
+                ctx.fillStyle = '#5c3a21'; // Dark dirt brown
+                ctx.fill();
+
+                // Grass Top Line
+                ctx.beginPath();
+                ctx.moveTo(chunk[0].x, chunk[0].y);
+                for (let i = 1; i < chunk.length; i++) {
+                    ctx.lineTo(chunk[i].x, chunk[i].y);
+                }
+                ctx.strokeStyle = '#4CAF50'; // Bright Grass Green
+                ctx.lineWidth = 14;
+                ctx.lineJoin = 'round';
+                ctx.lineCap = 'round';
+                ctx.stroke();
+                
+                // Thin dirt crust line under the grass
+                ctx.strokeStyle = '#4a2c16';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+            }
+
+            // Draw Tire Tracks Trail
+            if (trail.length > 1) {
+                ctx.beginPath();
+                ctx.moveTo(trail[0].x, trail[0].y + 13.8); // Adjusted for larger tires
+                for (let i = 1; i < trail.length; i++) {
+                    ctx.lineTo(trail[i].x, trail[i].y + 13.8); // Adjusted for larger tires
+                }
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+                ctx.lineWidth = 5;
+                ctx.stroke();
+            }
+
+            // Draw Boosters
+            for (let b of boosters) {
+                ctx.save();
+                ctx.translate(b.x, b.y);
+                ctx.rotate(b.angle);
+                ctx.strokeStyle = b.color;
+                ctx.lineWidth = 5;
+                ctx.lineJoin = 'miter';
+                ctx.lineCap = 'square';
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = b.color;
+                
+                // Draw 3 chevrons (>>>)
+                for(let i=0; i<3; i++) {
+                    ctx.beginPath();
+                    let offsetX = i * 20 - 20; // -20, 0, 20
+                    let size = 8 + b.type * 4; // Gets bigger based on type
+                    ctx.moveTo(offsetX - size, -size);
+                    ctx.lineTo(offsetX + size, 0);
+                    ctx.lineTo(offsetX - size, size);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // Draw Coins
+            for (let c of coins) {
+                c.angle += 0.05; // Spin animation
+                ctx.save();
+                ctx.translate(c.x, c.y);
+                ctx.scale(Math.cos(c.angle), 1); // Fake 3D spinning
+                ctx.beginPath();
+                ctx.arc(0, 0, 12, 0, Math.PI*2);
+                ctx.fillStyle = '#FFD700';
+                ctx.fill();
+                ctx.strokeStyle = '#DAA520';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                // Inner rim
+                ctx.beginPath();
+                ctx.arc(0, 0, 8, 0, Math.PI*2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Draw Stunt Messages
+            ctx.textAlign = 'center';
+            for (let m of stuntMessages) {
+                ctx.save();
+                ctx.globalAlpha = m.life / m.maxLife;
+                ctx.fillStyle = '#FFF';
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 3;
+                ctx.font = 'bold 24px Arial';
+                // Float up slightly over time
+                let floatY = m.y - (m.maxLife - m.life); 
+                ctx.strokeText(m.text, m.x, floatY);
+                ctx.fillText(m.text, m.x, floatY);
+                ctx.restore();
+            }
+
+            // Draw Particles
+            for (let p of particles) {
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 2 + p.life * 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            // Draw Multiplayer Cloud Riders
+            drawRemotePlayers();
+
+            // Draw Bike
+            if (!crashed) {
+                ctx.save();
+                let cx = (pFront.x + pBack.x) / 2;
+                let cy = (pFront.y + pBack.y) / 2;
+                let angle = Math.atan2(pFront.y - pBack.y, pFront.x - pBack.x);
+                ctx.translate(cx, cy);
+                ctx.rotate(angle);
+                ctx.scale(1.25, 1.25); // Scale visual drawing by +25%
+                
+                // Night headlight cone vector drawing
+                if (nightIntensity > 0) {
+                    ctx.save();
+                    ctx.translate(10, -22); // Handlebars pivot point
+                    ctx.rotate(-0.1); 
+
+                    let headGrad = ctx.createLinearGradient(0, 0, 180, 0);
+                    headGrad.addColorStop(0, `rgba(255, 255, 190, ${0.4 * nightIntensity})`);
+                    headGrad.addColorStop(0.5, `rgba(255, 250, 170, ${0.12 * nightIntensity})`);
+                    headGrad.addColorStop(1, `rgba(255, 250, 170, 0)`);
+                    ctx.fillStyle = headGrad;
+
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(180, -32);
+                    ctx.lineTo(180, 32);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                drawDirtBikeBodyAsset(playerRider, playerPose);
+                ctx.restore();
+            }
+
+            drawWheel(pBack);
+            drawWheel(pFront);
+
+            if (crashed) {
+                ctx.save();
+                ctx.translate(pHead.x, pHead.y);
+                ctx.rotate(pHead.angle || (crashTimer * 0.2));
+                ctx.scale(1.25, 1.25); // Scale visual drawing by +25%
+                drawDirtBikeBodyAsset(playerRider, playerPose);
+                ctx.restore();
+            }
+
+            // Draw Ghosts with 50% transparency and Name Plates
+            for (let g of ghosts) {
+                ctx.save();
+                ctx.globalAlpha = 0.5; // 50% transparency
+
+                // Draw Ghost Trail
+                if (g.trail.length > 1) {
+                    ctx.beginPath();
+                    ctx.moveTo(g.trail[0].x, g.trail[0].y + 13.8);
+                    for (let i = 1; i < g.trail.length; i++) {
+                        ctx.lineTo(g.trail[i].x, g.trail[i].y + 13.8);
+                    }
+                    ctx.strokeStyle = 'rgba(0, 0, 0, 0.15)';
+                    ctx.lineWidth = 4;
+                    ctx.stroke();
+                }
+
+                // Draw Ghost Wheels
+                drawWheel(g.pBack);
+                drawWheel(g.pFront);
+
+                // Draw Ghost Body
+                ctx.save();
+                let gcx = (g.pFront.x + g.pBack.x) / 2;
+                let gcy = (g.pFront.y + g.pBack.y) / 2;
+                let gangle = Math.atan2(g.pFront.y - g.pBack.y, g.pFront.x - g.pBack.x);
+                ctx.translate(gcx, gcy);
+                ctx.rotate(gangle);
+                ctx.scale(1.25, 1.25);
+                
+                // Temp override of bikePrimaryColor and upgrades for drawing the ghost's customizable parts
+                let oldColor = bikePrimaryColor;
+                let oldUpgrades = { ...upgrades };
+                
+                bikePrimaryColor = g.color;
+                upgrades.nitro.level = g.upgrades.nitro;
+                upgrades.afterburner.level = g.upgrades.afterburner;
+                upgrades.wings.level = g.upgrades.wings;
+                upgrades.supercharger.level = g.upgrades.supercharger;
+                upgrades.overdrive.level = g.upgrades.overdrive;
+                
+                drawDirtBikeBodyAsset(g.rider, g.activePose);
+                
+                // Restore original player drawing parameters
+                bikePrimaryColor = oldColor;
+                upgrades = oldUpgrades;
+                
+                ctx.restore();
+
+                // Draw Name Plate Above the ghost head
+                ctx.globalAlpha = 0.75;
+                ctx.fillStyle = '#fff';
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 3;
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.strokeText(g.name, g.pHead.x, g.pHead.y - 25);
+                ctx.fillText(g.name, g.pHead.x, g.pHead.y - 25);
+                
+                // Small indicator for upgrades count
+                let activeParts = Object.values(g.upgrades).reduce((acc, val) => acc + val, 0);
+                ctx.font = 'bold 10px Arial';
+                ctx.fillStyle = '#00ffcc';
+                ctx.strokeText("Lv." + activeParts + " AI", g.pHead.x, g.pHead.y - 12);
+                ctx.fillText("Lv." + activeParts + " AI", g.pHead.x, g.pHead.y - 12);
+
+                ctx.restore();
+            }
+
+            ctx.restore();
+
+            // Death Screen Overlay
+            if (crashed && crashTimer > 30) {
+                let alpha = Math.min(0.8, (crashTimer - 30) / 30);
+                ctx.fillStyle = `rgba(0, 0, 0, ${alpha})`;
+                ctx.fillRect(0, 0, width, height);
+
+                ctx.fillStyle = '#FFF';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                ctx.font = 'bold 48px Arial';
+                ctx.fillText('CRASHED!', width / 2, height / 2 - 110);
+                
+                // Distance count-up animation!
+                ctx.font = 'bold 36px Arial';
+                ctx.fillText('DISTANCE: ' + Math.floor(animatedDistance) + 'm', width / 2, height / 2 - 40);
+                
+                ctx.fillText('SCORE: ' + score, width / 2, height / 2 + 20);
+                
+                ctx.fillStyle = '#FFD700'; 
+                ctx.fillText('COINS: ' + sessionCoins, width / 2, height / 2 + 80);
+            } else {
+                // Normal UI (Score) overlay relative to screen
+                ctx.fillStyle = '#FFF';
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 4;
+                ctx.font = 'bold 32px Arial';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'top';
+                ctx.strokeText('SCORE: ' + score, 20, 20);
+                ctx.fillText('SCORE: ' + score, 20, 20);
+                
+                ctx.fillStyle = '#FFD700';
+                ctx.strokeText('COINS: ' + (totalCoins + sessionCoins), 20, 60);
+                ctx.fillText('COINS: ' + (totalCoins + sessionCoins), 20, 60);
+            }
+        }
+
+        // --- Game Loop ---
+        let lastTime = performance.now();
+        let accumulator = 0;
+        const TIME_STEP = 1000 / 60;
+
+        function gameLoop(timestamp) {
+            let dt = timestamp - lastTime;
+            lastTime = timestamp;
+            
+            if (dt > 100) dt = 100;
+            accumulator += dt;
+
+            while (accumulator >= TIME_STEP) {
+                // Pause physics / logic when store overlay is active
+                if (!isStoreOpen) {
+                    update();
+                }
+                accumulator -= TIME_STEP;
+            }
+
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- Save System (Cloud) & Real-time Multiplayer Syncer ---
+        async function saveProgress() {
+            if (db && userDocRef) {
+                try {
+                    await setDoc(userDocRef, {
+                        upgrades: {
+                            engine: upgrades.engine.level,
+                            grip: upgrades.grip.level,
+                            turbo: upgrades.turbo.level,
+                            gearbox: upgrades.gearbox.level,
+                            nitro: upgrades.nitro.level,
+                            afterburner: upgrades.afterburner.level,
+                            wings: upgrades.wings.level,
+                            supercharger: upgrades.supercharger.level,
+                            overdrive: upgrades.overdrive.level
+                        },
+                        totalCoins: totalCoins,
+                        bikePrimaryColor: bikePrimaryColor
+                    }, { merge: true });
+                } catch(e) { console.error("Cloud save failed", e); }
+            }
+        }
+
+        async function initCloudAndStart() {
+            if (firebaseConfigStr) {
+                try {
+                    const firebaseConfig = JSON.parse(firebaseConfigStr);
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    let started = false;
+                    onAuthStateChanged(auth, async (user) => {
+                        if (user) {
+                            userId = user.uid;
+                            
+                            // Rule 1 Strict Scoped Database Collections Path Structure
+                            userDocRef = doc(db, 'artifacts', appId, 'users', userId, 'gamedata', 'save');
+                            sharedListRef = collection(db, 'artifacts', appId, 'public', 'data', 'livesync');
+
+                            try {
+                                const docSnap = await getDoc(userDocRef);
+                                if (docSnap.exists()) {
+                                    const data = docSnap.data();
+                                    if (data.upgrades) {
+                                        for (let key in data.upgrades) {
+                                            if (upgrades[key]) {
+                                                upgrades[key].level = Math.min(data.upgrades[key], upgrades[key].max);
+                                            }
+                                        }
+                                    }
+                                    if (data.totalCoins !== undefined) totalCoins = data.totalCoins;
+                                    if (data.bikePrimaryColor) bikePrimaryColor = data.bikePrimaryColor;
+                                }
+                            } catch(e) { console.error("Cloud load failed", e); }
+                            
+                            // Spin up listeners for other active racers
+                            listenForRemoteRiders();
+
+                            if (!started) {
+                                started = true;
+                                initGame();
+                                requestAnimationFrame(gameLoop);
+                            }
+                        }
+                    });
+
+                    // Wait for authentication token
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    return;
+                } catch(e) {
+                    console.error("Cloud init failed, running offline", e);
+                }
+            }
+            
+            // Fallback if no cloud config is present
+            initGame();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Start initialization process
+        initCloudAndStart();
+    </script>
+</body>
+</html>
